@@ -126,6 +126,8 @@ def main():
     print("saved", out / f"figure1_{a.sample}.png")
     if (ROOT / "out" / a.sample / "explorer.json").exists():
         more_figures(a.sample, R, S4)
+    if (ROOT / "out" / a.sample / "step7.json").exists():
+        policy_figure(a.sample)
 
 
 def pct_axis(ax, axis="y", decimals=0):
@@ -218,6 +220,77 @@ def more_figures(sample, R, S4):
     style(axs[2], "C   Long-view rate by tenth of each score")
     fig.savefig(out / f"figure4_{sample}.png", bbox_inches="tight"); plt.close(fig)
     print("saved figures 2 to 4")
+
+
+def policy_figure(sample):
+    """Figure 5, from out/<sample>/step7.json (written by steps/s7_policies.py)."""
+    P = json.loads((ROOT / "out" / sample / "step7.json").read_text())
+    V, B, C = P["policy_value_top10pct"], P["bandits"], P["standard_feed"]
+    seen = lambda k: f"saw {B['runs'][k]['outcomes_seen']:,.0f} outcomes"
+    clip = P["settings"]["clip"]
+    fig = plt.figure(figsize=(11.2, 6.4))
+    outer = fig.add_gridspec(1, 2, wspace=0.62)
+    axA = fig.add_subplot(outer[0])
+    right = outer[1].subgridspec(2, 1, height_ratios=[5, 4.4], hspace=0.62)
+    axB, axC = fig.add_subplot(right[0]), fig.add_subplot(right[1])
+    title = lambda ax, t: ax.set_title(t, loc="left", fontweight="bold", color=INK, pad=9, fontsize=9.6)
+
+    # A: every policy on the same test exposures
+    lv = lambda k: V[k]["long_view"]
+    items = [("Transformer, supervised", lv("transformer"), NAVY, f"all {B['train_random_exposures']:,} outcomes", None),
+             ("Linear bandit model, all outcomes", lv("linear_all_outcomes"), BLUE, "the model of LinUCB, every outcome", None),
+             ("LinUCB, shows its own picks", lv("linucb"), BLUE, seen("linucb"), None),
+             ("Thompson sampling", lv("thompson"), BLUE, seen("thompson"), None),
+             ("Epsilon-greedy trees", lv("epsilon_greedy_trees"), BLUE, seen("epsilon_greedy_trees"), None),
+             ("Shown at random, then linear", lv("uniform_then_linear"), GREY, "same number of outcomes", None),
+             ("Standard feed, unweighted", lv("standard_unweighted"), GREY, "trees of section 1", None),
+             ("Standard feed, inverse propensity", lv("standard_ips"), BLUE, f"weights clipped at {clip:g}", None),
+             ("Standard feed, doubly robust", lv("standard_dr"), BLUE, f"weights clipped at {clip:g}", None),
+             ("Shown at random", lv("shown_at_random"), GREY, None, None)]
+    rows(axA, items, "Long-view rate, top 10% of each user's random exposures", lambda v: f"{100 * v:.1f}%")
+    axA.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.04))
+    axA.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    title(axA, "A   A learned policy beats the supervised ranker" if P["rule5"]["rule_met"] else "A   No learned policy beats the supervised ranker")
+
+    # B: what the bandits have learned after each cohort. Solid: the linear model; dashed: the trees.
+    for k, lab, col, lw, ls in [("linucb", "LinUCB", NAVY, 2.6, "-"), ("thompson", "Thompson sampling", BLUE, 1.3, "-"),
+                                ("epsilon_greedy_trees", "Epsilon-greedy trees", BLUE, 1.3, (0, (4, 2))),
+                                ("uniform_then_linear", "Shown at random, then linear", GREY, 1.3, "-"),
+                                ("uniform_then_trees", "Shown at random, then trees", GREY, 1.3, (0, (4, 2)))]:
+        c = B["runs"][k]["learning_curve"]
+        axB.plot(c["outcomes_seen"], c["top10pct_long_view"], color=col, lw=lw, marker="o", ms=3 if lw < 2 else 4, ls=ls, label=lab,
+                 zorder=4 if lw > 2 else 3)
+    ref = lv("transformer")["estimate"]; rnd = lv("shown_at_random")["estimate"]
+    axB.axhline(ref, color=NAVY, ls=(0, (3, 3)), lw=1)
+    axB.annotate(f"supervised Transformer, all {B['train_random_exposures']:,} outcomes", (1, ref), xycoords=("axes fraction", "data"),
+                 xytext=(0, 4), textcoords="offset points", ha="right", fontsize=7.5, color=NAVY)
+    axB.axhline(rnd, color=GREY, ls="--", lw=1)
+    axB.annotate("shown at random", (1, rnd), xycoords=("axes fraction", "data"), xytext=(0, 4), textcoords="offset points",
+                 ha="right", fontsize=7.5, color=MUTED)
+    axB.set_xscale("log"); axB.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    axB.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); pct_axis(axB)
+    axB.set_ylim(rnd - 0.012, ref + 0.022)
+    axB.set_xlabel("Outcomes the policy has seen (log scale)", color=MUTED); axB.set_ylabel("Long-view rate, top 10%", color=MUTED)
+    axB.legend(frameon=False, fontsize=7.2, loc="upper left", bbox_to_anchor=(0.0, 0.9), handlelength=2.6)
+    style(axB, ""); title(axB, "B   Bandits: what a tenth of the outcomes buys")
+
+    # C: can the weights turn the standard feed into random exposures?
+    O = C["showing_at_random"]["long_view"]; W = C["propensity"]["weights_train"]
+    items = [("Random exposures (the answer)", O["random_exposures"], NAVY, "videos shown at random", None),
+             ("Standard feed, as logged", O["standard_feed_mean"], GREY, "what the feed chose", None),
+             ("Inverse propensity", O["self_normalized_ips"], ORANGE,
+              f"effective sample {100 * W['effective_sample_share_after_clipping']:.0f}% of the exposures", ORANGE),
+             ("Doubly robust", O["doubly_robust"], ORANGE, None, None)]
+    rows(axC, items, "Long-view rate of videos shown at random, estimated from each log", lambda v: f"{100 * v:.1f}%")
+    axC.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    title(axC, "C   Weights do not turn the feed's log into random exposures")
+    for ax, pad_left in ((axA, 0.06), (axC, 0.08)):
+        lo = min(l.get_xdata()[0] for l in ax.lines if len(l.get_xdata()) == 2 and l.get_ydata()[0] == l.get_ydata()[1])
+        hi = max(l.get_xdata()[1] for l in ax.lines if len(l.get_xdata()) == 2 and l.get_ydata()[0] == l.get_ydata()[1])
+        span = hi - lo; ax.set_xlim(lo - span * pad_left, hi + span * 0.62)
+    out = ROOT / "figures"
+    fig.savefig(out / f"figure5_{sample}.png", bbox_inches="tight"); plt.close(fig)
+    print("saved", out / f"figure5_{sample}.png")
 
 
 if __name__ == "__main__":

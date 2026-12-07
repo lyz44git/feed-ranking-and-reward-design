@@ -1,0 +1,226 @@
+{
+ "linear_all_outcomes ridge_video=1.0": 0.1656,
+ "linear_all_outcomes ridge_video=5.0": 0.1653,
+ "linear_all_outcomes ridge_video=20.0": 0.1648,
+ "linear_all_outcomes ridge_video=50.0": 0.1565,
+ "linucb ridge_video=1.0 alpha=0.0": {
+  "top10pct_long_view": 0.1316,
+  "by_seed": [
+   0.1325,
+   0.131,
+   0.134,
+   0.1305,
+   0.1299
+  ],
+  "while_learning": 0.1236
+ },
+ "linucb ridge_video=1.0 alpha=0.1": {
+  "top10pct_long_view": 0.1317,
+  "by_seed": [
+   0.132,
+   0.1327,
+   0.1347,
+   0.1268,
+   0.1325
+  ],
+  "while_learning": 0.1226
+ },
+ "linucb ridge_video=1.0 alpha=0.3": {
+  "top10pct_long_view": 0.1295,
+  "by_seed": [
+   0.1323,
+   0.1348,
+   0.1331,
+   0.1183,
+   0.129
+  ],
+  "while_learning": 0.1179
+ },
+ "linucb ridge_video=1.0 alpha=1.0": {
+  "top10pct_long_view": 0.1289,
+  "by_seed": [
+   0.1309,
+   0.1257,
+   0.1316,
+   0.1264,
+   0.1297
+  ],
+  "while_learning": 0.1045
+ },
+ "linucb ridge_video=5.0 alpha=0.0": {
+  "top10pct_long_view": 0.1368,
+  "by_seed": [
+   0.1361,
+   0.1361,
+   0.1399,
+   0.1371,
+   0.1349
+  ],
+  "while_learning": 0.1259
+ },
+ "linucb ridge_video=5.0 alpha=0.1": {
+  "top10pct_long_view": 0.1354,
+  "by_seed": [
+   0.1348,
+   0.1322,
+   0.1418,
+   0.1333,
+   0.1347
+  ],
+  "while_learning": 0.1259
+ },
+ "linucb ridge_video=5.0 alpha=0.3": {
+  "top10pct_long_view": 0.1356,
+  "by_seed": [
+   0.1333,
+   0.1363,
+   0.1372,
+   0.1372,
+   0.1339
+  ],
+  "while_learning": 0.1239
+ },
+ "linucb ridge_video=5.0 alpha=1.0": {
+  "top10pct_long_view": 0.1334,
+  "by_seed": [
+   0.1349,
+   0.1352,
+   0.1385,
+   0.1274,
+   0.1311
+  ],
+  "while_learning": 0.117
+ },
+ "linucb ridge_video=20.0 alpha=0.0": {
+  "top10pct_long_view": 0.1336,
+  "by_seed": [
+   0.135,
+   0.134,
+   0.1325,
+   0.1345,
+   0.1318
+  ],
+  "while_learning": 0.1288
+ },
+ "linucb ridge_video=20.0 alpha=0.1": {
+  "top10pct_long_view": 0.1341,
+  "by_seed": [
+   0.1338,
+   0.1355,
+   0.1338,
+   0.1352,
+   0.1323
+  ],
+  "while_learning": 0.127
+ },
+ "linucb ridge_video=20.0 alpha=0.3": {
+  "top10pct_long_view": 0.1346,
+  "by_seed": [
+   0.1371,
+   0.1385,
+   0.1333,
+   0.1312,
+   0.133
+  ],
+  "while_learning": 0.1262
+ },
+ "linucb ridge_video=20.0 alpha=1.0": {
+  "top10pct_long_view": 0.1335,
+  "by_seed": [
+   0.1349,
+   0.1369,
+   0.1289,
+   0.1325,
+   0.1342
+  ],
+  "while_learning": 0.1223
+ },
+ "thompson scale=0.1": {
+  "top10pct_long_view": 0.136,
+  "by_seed": [
+   0.1358,
+   0.1341,
+   0.1396,
+   0.1339,
+   0.1367
+  ],
+  "while_learning": 0.1216
+ },
+ "thompson scale=0.3": {
+  "top10pct_long_view": 0.1312,
+  "by_seed": [
+   0.1341,
+   0.1317,
+   0.1291,
+   0.1305,
+   0.1307
+  ],
+  "while_learning": 0.1031
+ },
+ "thompson scale=1.0": {
+  "top10pct_long_view": 0.1307,
+  "by_seed": [
+   0.1318,
+   0.1314,
+   0.1335,
+   0.1266,
+   0.1302
+  ],
+  "while_learning": 0.09
+ },
+ "trees epsilon=0.0": {
+  "top10pct_long_view": 0.1185,
+  "by_seed": [
+   0.1186,
+   0.1191,
+   0.1187,
+   0.1167,
+   0.1194
+  ],
+  "while_learning": 0.1152
+ },
+ "trees epsilon=0.05": {
+  "top10pct_long_view": 0.1195,
+  "by_seed": [
+   0.1246,
+   0.1203,
+   0.1166,
+   0.1191,
+   0.1171
+  ],
+  "while_learning": 0.1151
+ },
+ "trees epsilon=0.1": {
+  "top10pct_long_view": 0.1204,
+  "by_seed": [
+   0.1237,
+   0.1203,
+   0.1199,
+   0.1229,
+   0.1153
+  ],
+  "while_learning": 0.1147
+ },
+ "trees epsilon=0.2": {
+  "top10pct_long_view": 0.1195,
+  "by_seed": [
+   0.122,
+   0.1194,
+   0.1175,
+   0.1215,
+   0.1172
+  ],
+  "while_learning": 0.1099
+ },
+ "trees epsilon=1.0": {
+  "top10pct_long_view": 0.1212,
+  "by_seed": [
+   0.1198,
+   0.1255,
+   0.1244,
+   0.1223,
+   0.1141
+  ],
+  "while_learning": 0.0866
+ }
+}
