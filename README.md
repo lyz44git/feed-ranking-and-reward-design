@@ -26,10 +26,12 @@ the share of a video watched selects short videos and videos whose length is rec
 below that of videos shown at random.
 
 This repository examines four choices in turn: the model that predicts a user's response, the logs it learns from,
-the outcome it is rewarded for, and how a new video with no viewing record can be scored from its caption. All data
-are public. Four pass-or-fail rules were set on pilot samples that are not part of the reported results and fixed in
-two hashed plans before their respective final runs; all four were met. Results that did not favor the more complex
-method are reported alongside the rest.
+the outcome it is rewarded for, and how a new video with no viewing record can be scored from its caption. It then
+asks whether a policy learned directly from the logs, by a contextual bandit or by reweighting the standard feed,
+picks better videos than the supervised rankers. All data are public. Five pass-or-fail rules were set on pilot
+samples that are not part of the reported results and fixed in three hashed plans before their respective final runs.
+The first four were met. The fifth, a gain from a learned policy, was not: no learned policy beat the supervised
+ranker. Results that did not favor the more complex method are reported alongside the rest.
 
 **Scope.** The results are offline estimates for one app over one month in 2022. They show how a ranker's choices
 change the outcomes of the videos it ranks highest among a user's randomly exposed candidates. They do not estimate
@@ -172,7 +174,76 @@ every setting tried.
 
 **Figure 4. New videos, sorted by each score.** *Notes:* A and B, each dot is one of the 2,413 test videos, placed by its score percentile and its observed long-view rate (square-root scale), sized by its number of random exposures; the line joins the exposure-weighted rate of each tenth. C, the same rate by tenth for four scores; the dashed line is the overall rate.
 
-## 5. Published research reports the same pattern.
+## 5. A policy learned from the logs does not beat the supervised ranker.
+
+Sections 1 to 3 compare supervised models of the outcome. A recommendation policy can also be learned directly from
+logged exposures: by a contextual bandit, which learns from the outcomes of the videos it chooses to show, or by
+correcting the standard feed's log for the feed's own choices. On the same test exposures, neither picks better videos
+than the Transformer of section 1, whose top picks are long-viewed 19.3% of the time. The rule fixed before the run
+asked for a gain from any one of three named policies: LinUCB, LinUCB's model fitted to every outcome, and the doubly
+robust policy from the standard feed. All three fall below the Transformer, as they did on the pilot.
+
+With every outcome in hand, the bandit's model is one more supervised ranker. LinUCB's model is a linear regression
+with one intercept per video. Fitted to all 470,538 outcomes of the train users' random exposures, it reaches 19.0%,
+0.3 points below the Transformer (0.1 to 0.5) and inside the range of section 1's models (18.2% to 19.5%). Random
+exposure has already done the exploring, and a bandit has nothing left to choose.
+
+A bandit that must earn its outcomes sees a tenth of them. Run over the train users in 20 cohorts, showing each user
+the top 10% of the user's random exposures and seeing only those outcomes, LinUCB sees 46,921 outcomes. Its learned
+policy reaches 15.7%, 3.6 points below the Transformer (3.3 to 3.9), with 9.8 seconds watched against 12.1. Thompson
+sampling reaches 15.7%, and the same model with no exploration 15.6%. Choosing which outcomes to see is worth 0.9
+points (0.7 to 1.1) over fitting the same model to as many exposures shown at random (14.9%). With trees it does not
+help: epsilon-greedy reaches 14.3%, against 14.6% for trees fitted after random showing. What the bandit buys is the
+exposures themselves. While it learns, the videos LinUCB shows are long-viewed 14.0% of the time, against 8.6%
+for videos shown at random.
+
+Weights do not turn the standard feed into random exposures. A model that tells the feed's exposures from uniform
+draws of the pool for the same user and moment separates them with an AUC of 0.91, and 35% of the draws are videos
+the feed would show that user less than a twentieth as often as chance. Clipped at 20, the inverse-propensity
+weights leave an effective sample of 11% of the 419,032 exposures. Trees fitted to the standard feed with these
+weights pick worse videos than the same trees without them: 10.0% with inverse-propensity weights and 10.8% with the
+doubly robust correction, against 11.6% unweighted and 18.7% for the same trees on random exposures. The doubly robust
+policy is 8.5 points below the Transformer (8.1 to 9.0). Heavier weights do worse (9.8% and 9.7% at a clip of 100).
+
+Random exposures show why. Videos shown at random are long-viewed 8.5% of the time. Estimated from the same users'
+standard feed, that rate is 35.4% as logged, 30.9% with the weights and 31.6% doubly robust. The weights remove the
+selection that the released features record. The feed chose on more than those, so what a user watches among the
+feed's choices says little about what the user would watch among videos the feed did not choose. The usual offline
+check of section 2 still prefers the worse ranker when weighted (AUC 0.691 against 0.643).
+
+These results are narrower than the question. The bandits are simulated on cohorts of users, choose among each user's
+randomly exposed videos rather than the pool, and stop after one pass; a bandit run for longer sees more outcomes.
+One propensity model was tried, and it was still improving on the validation users at its limit of 2,000 trees.
+Every policy maximizes the outcome of one exposure, because the release does not allow a session to be followed;
+policy-gradient methods and policies that plan over several exposures were not tried.
+
+<details><summary>All policies</summary>
+
+| Policy | Outcomes it learns from | Long view, top 10% (95% CI) | Seconds watched |
+|---|---|---|---|
+| Transformer of section 1 | 470,538 random exposures | 19.3% (18.6% to 20.0%) | 12.1 |
+| Linear model of LinUCB, every outcome | 470,538 random exposures | 19.0% (18.3% to 19.7%) | 11.6 |
+| LinUCB | 46,921 it chose to show | 15.7% (15.2% to 16.2%) | 9.8 |
+| Thompson sampling | 46,921 it chose to show | 15.7% (15.1% to 16.3%) | 10.0 |
+| Linear model, no exploration | 46,921 it chose to show | 15.6% (15.0% to 16.1%) | 9.5 |
+| Linear model after random showing | 46,921 shown at random | 14.9% (14.3% to 15.4%) | 9.8 |
+| Epsilon-greedy trees | 46,921 it chose to show | 14.3% (13.8% to 14.8%) | 9.8 |
+| Trees, no exploration | 46,921 it chose to show | 13.9% (13.5% to 14.4%) | 9.7 |
+| Trees after random showing | 46,921 shown at random | 14.6% (14.1% to 15.1%) | 9.8 |
+| Trees, standard feed, unweighted | 419,032 standard-feed exposures | 11.6% (11.1% to 12.2%) | 8.4 |
+| Trees, standard feed, inverse propensity | 419,032 standard-feed exposures | 10.0% (9.5% to 10.5%) | 8.0 |
+| Trees, standard feed, doubly robust | 419,032 standard-feed exposures | 10.8% (10.3% to 11.4%) | 8.2 |
+| Shown at random | | 8.5% (8.3% to 8.8%) | 7.0 |
+
+</details>
+
+<sub><b>Methods.</b> Every policy is scored as in sections 2 and 3, on the same test exposures; each random exposure has the same propensity, so the replay estimate needs no weights. Bandits: the train users arrive in 20 cohorts in random order; the bandit shows each user the top 10% of the user's random exposures, sees those outcomes only, and is updated after each cohort; the first cohort is shown at random; five seeds, values averaged. LinUCB ([Li et al. 2010](https://arxiv.org/abs/1003.0146), hybrid model) ranks by the prediction plus 0.3 times its confidence width; Thompson sampling draws from the posterior with its standard deviation scaled by 0.1; epsilon is 0.1; after the last cohort each bandit ranks by its prediction alone. Standard feed: each logged exposure is paired with one video drawn uniformly from the pool for the same user and moment, and LightGBM classifies logged against drawn, cross-fitted in five folds of users; the weight is the inverse odds, clipped at 20. The doubly robust policy regresses on the outcome model's prediction for the draws and on prediction + weight × (outcome − prediction) for the logged exposures. Settings were chosen on the pilot users. Intervals from 500 bootstrap draws of test users. All numbers are in [`out/final/step7.json`](out/final/step7.json).</sub>
+
+<img src="figures/figure5_final.png" alt="Three panels: long-view rate of the top-ranked videos for the supervised ranker, the bandits and the policies learned from the standard feed; the bandits' long-view rate against the number of outcomes seen; the long-view rate of videos shown at random as estimated from random exposures and from the standard feed with and without weights." width="100%">
+
+**Figure 5. Policies learned from the logs, on the test exposures of sections 1 to 3.** *Notes:* A, long-view rate of the top 10% of each test user's random exposures under each policy, with 95% intervals from 500 bootstrap draws of users. B, the same rate for each bandit's learned policy after 1, 2, 3, 5, 7, 10, 15 and 20 cohorts, against the number of outcomes it has seen, averaged over five seeds; solid lines use the linear model and dashed lines the trees. C, the long-view rate of videos shown at random: observed on the test users' random exposures, and estimated from the same users' standard feed as logged, with self-normalized inverse-propensity weights and with the doubly robust estimator.
+
+## 6. Published research reports the same pattern.
 
 - **Logged feedback is not a random sample.** Treating recommendations as treatments, feedback observed under a
   recommender gives biased estimates for the items it did not show
@@ -195,6 +266,17 @@ every setting tried.
 - **Language models as judges.** Strong language models agree with human preferences on chat answers about as often
   as humans agree with each other ([Zheng et al. 2023](https://arxiv.org/abs/2306.05685)). Predicting what other people
   will watch is a different task, and section 4 finds that a 7-billion-parameter model's judgment does not predict it.
+- **Bandits and randomized logs.** LinUCB was proposed and evaluated on news recommendations served uniformly at
+  random, where replaying the log gives an unbiased estimate of a policy's value
+  ([Li et al. 2010](https://arxiv.org/abs/1003.0146), [2011](https://arxiv.org/abs/1003.5956)); Thompson sampling uses
+  the same linear model ([Agrawal and Goyal 2013](https://arxiv.org/abs/1209.3352)). Section 5 runs both on KuaiRand's
+  random exposures.
+- **Off-policy correction.** Inverse-propensity and doubly robust estimators correct a log for the policy that
+  produced it when that policy's propensities are known or can be modelled
+  ([Dudík, Langford, and Li 2011](https://arxiv.org/abs/1103.4601)); YouTube's policy-gradient recommender corrects for
+  its logging policy with an estimated propensity
+  ([Chen et al. 2019](https://arxiv.org/abs/1812.02353)). Section 5 finds that propensities estimated from the released
+  features do not make the standard feed resemble random exposures.
 
 ## Design
 
@@ -209,7 +291,13 @@ earlier events of either kind, with a median of 86 events at the test exposures.
 Section 4 was planned after sections 1 to 3 had been run, in its own plan,
 [`design/analysis_plan_step4.md`](design/analysis_plan_step4.md). Its pilot is the videos with ids divisible by five;
 the pilot's two runs, in which no fine-tuning setting lowered the validation loss and the judge showed no signal, are
-in [`pilot/`](pilot) and [`out/pilot/`](out/pilot). The SHA-256 of both plans, with the time each was recorded, is in
+in [`pilot/`](pilot) and [`out/pilot/`](out/pilot).
+
+Section 5 was planned after sections 1 to 4, in a third plan,
+[`design/analysis_plan_step7.md`](design/analysis_plan_step7.md) (scripts 5 and 6 are the summaries behind the figures
+and the sensitivity checks). Its pilot is the pilot users of sections 1 to 3; the settings of the bandits were chosen
+there ([`pilot/pilot_s7.py`](pilot/pilot_s7.py), [`out/pilot/step7.json`](out/pilot/step7.json)), and the pilot did not
+meet the rule either. The SHA-256 of the three plans, with the time each was recorded, is in
 [`logs/plan_hash.txt`](logs/plan_hash.txt).
 
 ## Data sources and terms
@@ -218,7 +306,7 @@ Data are not included in this repository.
 
 | Data | Used in | Terms |
 |---|---|---|
-| KuaiRand-Pure ([Gao et al. 2022](https://doi.org/10.1145/3511808.3557624)), [Zenodo 10439422](https://zenodo.org/records/10439422): logs of 27,285 users from 8 April to 8 May 2022 on a pool of 7,583 videos, with 1,186,059 random exposures from 22 April | 1 to 4 | CC BY 4.0. |
+| KuaiRand-Pure ([Gao et al. 2022](https://doi.org/10.1145/3511808.3557624)), [Zenodo 10439422](https://zenodo.org/records/10439422): logs of 27,285 users from 8 April to 8 May 2022 on a pool of 7,583 videos, with 1,186,059 random exposures from 22 April | 1 to 5 | CC BY 4.0. |
 | KuaiRand video captions, [Zenodo 18159199](https://zenodo.org/records/18159199) (`kuairand_video_captions.csv`); 98% of pool videos have an entry | 4 | CC BY 4.0. |
 | Qwen2.5-0.5B and Qwen2.5-7B-Instruct, from Hugging Face | 4 | Apache 2.0. |
 
@@ -236,11 +324,12 @@ research only.
 ```
 design/      analysis plans, each hashed before its run on the final data
 pilot/       the exploratory scripts and logs that chose the settings and thresholds
-src/kr/      data preparation, the network, unbiased evaluation, the caption models' data and evaluation
+src/kr/      data preparation, the network, unbiased evaluation, the caption models' data and evaluation, the bandits
+             and the weights of section 5
 steps/       one script per stage, in run order; results in out/<sample>/
-out/         results.json (sections 1 to 3), step4.json (section 4), explorer.json (curves behind Figures 2 to 4) and
-             sensitivity.json (zero-length videos, same-millisecond events)
-figures/     Figures 1 to 4, drawn from the result files
+out/         results.json (sections 1 to 3), step4.json (section 4), explorer.json (curves behind Figures 2 to 4),
+             sensitivity.json (zero-length videos, same-millisecond events) and step7.json (section 5)
+figures/     Figures 1 to 5, drawn from the result files
 docs/        interactive figures (GitHub Pages); build_data.py reads every number from the result files
 logs/        run logs and the SHA-256 of the plans
 tests/       unit tests (no data needed)
@@ -263,13 +352,14 @@ python steps/s4_extract_captions.py <kuairand_video_captions.csv> <KuaiRand-Pure
 python steps/s4_captions.py <KuaiRand-Pure/data> pool_captions.parquet --sample final
 python steps/s5_explorer_data.py <KuaiRand-Pure/data> pool_captions.parquet --sample final
 python steps/s6_sensitivity.py <KuaiRand-Pure/data> --sample final
+python steps/s7_policies.py <KuaiRand-Pure/data> --sample final
 python steps/s_figures.py --sample final
 python docs/build_data.py
 ```
 
 `--sample pilot` runs the same steps on the pilot. Tested with Python 3.13 on macOS (Apple M3 Ultra, PyTorch MPS).
-The networks of sections 1 to 3 take about 30 minutes on the final users, and section 4, which loads both language
-models from Hugging Face, about 25 minutes.
+The networks of sections 1 to 3 take about 30 minutes on the final users, section 4, which loads both language
+models from Hugging Face, about 25 minutes, and section 5 about 15 minutes.
 
 ## Tests
 
@@ -283,8 +373,12 @@ that no history summary uses the current or a later outcome; that within-user AU
 ignores shifts in a user's scores, gives ties half credit, and gives the same value with weights as with repeated
 rows; that a policy picks each user's top share, and the list-length curves behind Figures 2 and 3 pick the same
 videos; that a video with a recorded length of zero counts as fully watched, and that events of the same user logged in
-the same millisecond are flagged; and that captions lose account mentions but keep hashtags. They run
-on every push (see the badge above).
+the same millisecond are flagged; and that captions lose account mentions but keep hashtags. For section 5 they check
+that the bandits' linear model equals a ridge regression with one intercept per video, that its confidence bound and
+its Thompson draws centre on the prediction, that a bandit reads only the outcomes of the exposures it showed, that
+the features of a substituted video use only the user's earlier events, the weights and the doubly robust target, and
+that every number in section 5 equals the value in [`out/final/step7.json`](out/final/step7.json) or
+[`out/final/results.json`](out/final/results.json). They run on every push (see the badge above).
 
 ## License
 

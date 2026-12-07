@@ -267,11 +267,13 @@ def policy_figure(sample):
     axB.axhline(rnd, color=GREY, ls="--", lw=1)
     axB.annotate("shown at random", (1, rnd), xycoords=("axes fraction", "data"), xytext=(0, 4), textcoords="offset points",
                  ha="right", fontsize=7.5, color=MUTED)
-    axB.set_xscale("log"); axB.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
-    axB.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); pct_axis(axB)
+    xs = B["runs"]["linucb"]["learning_curve"]["outcomes_seen"]
+    axB.set_xscale("log"); axB.set_xticks([t for t in (500, 1000, 2000, 5000, 10000, 20000, 50000) if xs[0] * 0.9 <= t <= xs[-1] * 1.1])
+    axB.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    axB.xaxis.set_minor_locator(matplotlib.ticker.NullLocator()); pct_axis(axB)
     axB.set_ylim(rnd - 0.012, ref + 0.022)
     axB.set_xlabel("Outcomes the policy has seen (log scale)", color=MUTED); axB.set_ylabel("Long-view rate, top 10%", color=MUTED)
-    axB.legend(frameon=False, fontsize=7.2, loc="upper left", bbox_to_anchor=(0.0, 0.9), handlelength=2.6)
+    axB.legend(frameon=False, fontsize=7.2, loc="upper left", bbox_to_anchor=(0.0, 0.8), handlelength=2.6)
     style(axB, ""); title(axB, "B   Bandits: what a tenth of the outcomes buys")
 
     # C: can the weights turn the standard feed into random exposures?

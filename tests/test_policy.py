@@ -149,3 +149,112 @@ def test_a_bandit_reads_only_the_outcomes_of_the_exposures_it_showed():
         b = s7.run_bandit(D, make(y2), train, y2, test, ev, 0, [5])
         assert len(a["shown"]) < 0.2 * len(train)
         assert np.array_equal(a["shown"], b["shown"]) and np.allclose(a["score"], b["score"])
+
+
+# --- section 5 of the README against the result files -----------------------------------------------------------
+
+import json  # noqa: E402
+import re  # noqa: E402
+
+# numbers in section 5 that are settings of the plan, list positions or references, not results
+CONSTANTS = {"1", "2", "3", "5", "7", "10", "15", "20", "10%", "95%", "100", "500", "0.3", "0.1", "2010"}
+
+
+def section5():
+    t = (ROOT / "README.md").read_text()
+    return " ".join(t[t.index("\n## 5. "):t.index("\n## 6. ")].split())
+
+
+def numbers(text):
+    """Number tokens of a text, without links, tags and code."""
+    text = re.sub(r"<img[^>]*>|\]\([^)]*\)|`[^`]*`", " ", text)
+    return {x.rstrip(",") for x in re.findall(r"(?<![\w.,])\d[\d,]*(?:\.\d+)?%?", text)}
+
+
+def section5_claims():
+    """Every result quoted in section 5, formatted from the result files as the README prints it."""
+    R = json.loads((ROOT / "out" / "final" / "step7.json").read_text())
+    R0 = json.loads((ROOT / "out" / "final" / "results.json").read_text())
+    V, D, O, B, C = (R["policy_value_top10pct"], R["difference_from_transformer"], R["other_differences"], R["bandits"],
+                     R["standard_feed"])
+    pct = lambda x, k=1: f"{100 * x:.{k}f}%"
+    lv = lambda k: pct(V[k]["long_view"]["estimate"])
+    sec = lambda k: f"{V[k]['watch_seconds']['estimate']:.1f}"
+
+    def gap(d):                                  # size of a difference in points, and its interval from small to large
+        lo, hi = sorted(abs(100 * x) for x in d["long_view"]["ci95"])
+        return f"{abs(100 * d['long_view']['estimate']):.1f} points", f"({lo:.1f} to {hi:.1f})"
+
+    seen = f"{B['runs']['linucb']['outcomes_seen']:,.0f}"; n_rand = f"{B['train_random_exposures']:,}"
+    n_std = f"{C['standard_train_exposures']:,}"
+    assert all(v["outcomes_seen"] == B["runs"]["linucb"]["outcomes_seen"] for v in B["runs"].values())
+    first = [m["top10pct_long_view"]["estimate"] for m in R0["step1"]["models"].values()]
+    P = C["propensity"]; W = P["weights_train"]; S = C["showing_at_random"]["long_view"]
+    chk = C["usual_offline_check_with_weights"]; clips = C["policies_at_other_clips"]["100"]
+    g_lin, g_ucb, g_pick = gap(D["linear_all_outcomes"]), gap(D["linucb"]), gap(O["linucb_minus_uniform_then_linear"])
+    g_dr = gap(D["standard_dr"])
+    claims = [
+        f"long-viewed {lv('transformer')} of the time",
+        f"Fitted to all {n_rand} outcomes of the train users' random exposures, it reaches {lv('linear_all_outcomes')}, "
+        f"{g_lin[0]} below the Transformer {g_lin[1]}",
+        f"({pct(min(first))} to {pct(max(first))})",
+        f"LinUCB sees {seen} outcomes",
+        f"reaches {lv('linucb')}, {g_ucb[0]} below the Transformer {g_ucb[1]}, with {sec('linucb')} seconds watched against "
+        f"{sec('transformer')}",
+        f"Thompson sampling reaches {lv('thompson')}, and the same model with no exploration {lv('greedy_linear')}",
+        f"is worth {g_pick[0]} {g_pick[1]} over fitting the same model to as many exposures shown at random "
+        f"({lv('uniform_then_linear')})",
+        f"epsilon-greedy reaches {lv('epsilon_greedy_trees')}, against {lv('uniform_then_trees')} for trees fitted after random showing",
+        f"long-viewed {pct(B['runs']['linucb']['long_view_of_exposures_shown_while_learning'])} of the time, against "
+        f"{pct(B['runs']['uniform_then_linear']['long_view_of_exposures_shown_while_learning'])} for videos shown at random",
+        f"an AUC of {P['auc_logged_against_uniform_draws']:.2f}, and {pct(P['share_of_uniform_draws_with_weight_above_clip'], 0)} of the draws",
+        f"Clipped at {R['settings']['clip']:g}, the inverse-propensity weights leave an effective sample of "
+        f"{pct(W['effective_sample_share_after_clipping'], 0)} of the {n_std} exposures",
+        f"{lv('standard_ips')} with inverse-propensity weights and {lv('standard_dr')} with the doubly robust correction, against "
+        f"{lv('standard_unweighted')} unweighted and {lv('lgb_history_summaries')} for the same trees on random exposures",
+        f"The doubly robust policy is {g_dr[0]} below the Transformer {g_dr[1]}",
+        f"({pct(clips['standard_ips']['long_view'])} and {pct(clips['standard_dr']['long_view'])} at a clip of 100)",
+        f"Videos shown at random are long-viewed {pct(S['random_exposures']['estimate'])} of the time",
+        f"that rate is {pct(S['standard_feed_mean']['estimate'])} as logged, {pct(S['self_normalized_ips']['estimate'])} with the "
+        f"weights and {pct(S['doubly_robust']['estimate'])} doubly robust",
+        f"(AUC {chk['trained_on_standard_feed']['weighted_auc_on_standard_feed']:.3f} against "
+        f"{chk['trained_on_random_exposures']['weighted_auc_on_standard_feed']:.3f})",
+        f"at its limit of {max(P['trees']['propensity']):,} trees",
+    ]
+    table = [("Transformer of section 1", "transformer", f"{n_rand} random exposures"),
+             ("Linear model of LinUCB, every outcome", "linear_all_outcomes", f"{n_rand} random exposures"),
+             ("LinUCB", "linucb", f"{seen} it chose to show"), ("Thompson sampling", "thompson", f"{seen} it chose to show"),
+             ("Linear model, no exploration", "greedy_linear", f"{seen} it chose to show"),
+             ("Linear model after random showing", "uniform_then_linear", f"{seen} shown at random"),
+             ("Epsilon-greedy trees", "epsilon_greedy_trees", f"{seen} it chose to show"),
+             ("Trees, no exploration", "greedy_trees", f"{seen} it chose to show"),
+             ("Trees after random showing", "uniform_then_trees", f"{seen} shown at random"),
+             ("Trees, standard feed, unweighted", "standard_unweighted", f"{n_std} standard-feed exposures"),
+             ("Trees, standard feed, inverse propensity", "standard_ips", f"{n_std} standard-feed exposures"),
+             ("Trees, standard feed, doubly robust", "standard_dr", f"{n_std} standard-feed exposures"),
+             ("Shown at random", "shown_at_random", "")]
+    for label, k, source in table:
+        v = V[k]["long_view"]
+        claims.append(" ".join(f"| {label} | {source} | {pct(v['estimate'])} ({pct(v['ci95'][0])} to {pct(v['ci95'][1])}) | {sec(k)} |".split()))
+    return R, R0, claims
+
+
+def test_every_number_in_section_5_of_the_readme_comes_from_the_result_files():
+    R, R0, claims = section5_claims(); text = section5()
+    for c in claims:
+        assert c in text, c
+    unexplained = numbers(text) - set().union(*(numbers(c) for c in claims)) - CONSTANTS
+    assert not unexplained, unexplained
+
+
+def test_section_5_states_the_outcome_of_rule_5_and_the_shared_test_set():
+    R, R0, _ = section5_claims(); rule = R["rule5"]
+    assert rule["policies"] == ["linucb", "linear_all_outcomes", "standard_dr"] and rule["reference"] == "transformer"
+    assert not rule["rule_met"] and not any(rule["gain"].values()) and all(rule["loss"].values())
+    assert "All three fall below the Transformer" in section5()
+    # the same test users, exposures and reference value as sections 1 to 3
+    assert R["test"]["users"] == R0["test"]["users"] and R["test"]["random_exposures"] == R0["test"]["random_exposures"]
+    a, b = R["policy_value_top10pct"]["transformer"], R0["step2"]["policy_value_top10pct"]["trained_on_random_exposures"]
+    assert a["long_view"] == b["long_view"] and abs(a["watch_seconds"]["estimate"] - b["watch_seconds"]["estimate"]) < 1e-6
+    for k in ("linucb", "linear_all_outcomes", "standard_dr"):
+        assert R["difference_from_transformer"][k]["long_view"]["ci95"][1] < 0
