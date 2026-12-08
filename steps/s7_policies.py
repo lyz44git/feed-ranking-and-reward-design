@@ -44,11 +44,27 @@ def log(*a):
     print(*a, flush=True)
 
 
-def fit_lgb(X, y, Xv, yv, w=None, wv=None, regression=False, n_jobs=LGB["n_jobs"]):
-    m = (lgb.LGBMRegressor if regression else lgb.LGBMClassifier)(**{**LGB, "n_jobs": n_jobs})
+def fit_lgb(X, y, Xv, yv, w=None, wv=None, regression=False, n_jobs=LGB["n_jobs"], trees=LGB["n_estimators"]):
+    m = (lgb.LGBMRegressor if regression else lgb.LGBMClassifier)(**{**LGB, "n_jobs": n_jobs, "n_estimators": trees})
     m.fit(X, y, sample_weight=w, eval_set=[(Xv, yv)], eval_sample_weight=None if wv is None else [wv],
           callbacks=[lgb.early_stopping(50, verbose=False)])
     return m
+
+
+def fit_dr_loss(X, t, logged, Xv, tv, logged_v, n_jobs=LGB["n_jobs"]):
+    """Trees under the doubly robust estimate of the squared error on uniform draws,
+        sum over draws of (f - q)^2  -  2 x sum over logged exposures of weight x (outcome - q) x f,
+    where q is the outcome model's prediction. t holds q for a draw and weight x (outcome - q) for a logged exposure.
+    Its minimizer is the outcome itself when the weights are right, whatever q. Each leaf holds at least 50 draws."""
+    base = float(t[~logged].mean())
+    def objective(y, f):
+        return np.where(logged, -t, f - t), np.where(logged, 0.0, 1.0)
+    def loss(y, f):
+        return "dr_loss", float((np.where(logged_v, -2 * tv * f, (f - tv) ** 2)).sum() / (~logged_v).sum()), False
+    m = lgb.LGBMRegressor(**{**LGB, "n_jobs": n_jobs, "objective": objective, "min_child_weight": 50.0})
+    m.fit(X, t, init_score=np.full(len(t), base), eval_set=[(Xv, tv)], eval_init_score=[np.full(len(tv), base)],
+          eval_metric=loss, callbacks=[lgb.early_stopping(50, verbose=False)])
+    return m, base
 
 
 def predict(m, X):
@@ -191,7 +207,12 @@ def bandits(D, agg, ev, S, y):
 
 # ---- C: the standard feed -----------------------------------------------------------------------------------------
 
-def off_policy(D, agg, ev, S, y, der):
+def off_policy(D, agg, ev, S, y, der, propensity_trees=LGB["n_estimators"], counts_from_other_folds=False, dr_loss=False,
+               keep=None):
+    """The last four arguments are for steps/s8_checks.py; as given here they leave step 7 as it was planned.
+    propensity_trees: the most trees the propensity model may grow. counts_from_other_folds: a train exposure's count
+    of its video leaves out the exposure's own fold of users. dr_loss: adds a policy fitted with fit_dr_loss.
+    keep: a dict that receives the propensities."""
     K = len(D.video_codes); table = kp.video_table(D); rng = np.random.default_rng(kp.SEED)
     st = {p: kd.idx(D, "standard", p) for p in ("train", "val", "test")}
     te = kd.idx(D, "random", "test")
@@ -201,8 +222,12 @@ def off_policy(D, agg, ev, S, y, der):
     pop = np.log1p(np.bincount(D.vid[st["train"]], minlength=K + 1)).astype(np.float32)
     fold = np.full(len(rows), -1); fold[:n_tr] = kp.user_folds(D.user[st["train"]])
     zero = np.zeros(K + 1, np.float32)
-    XL = np.column_stack([kp.tree_features(D, zero, agg, rows), pop[D.vid[rows]]])
-    XD = np.column_stack([kp.tree_features(D, zero, agg, rows, draw, table), pop[draw]])
+    pop_logged, pop_draw = pop[D.vid[rows]], pop[draw]
+    if counts_from_other_folds:                                        # scaled up to all train users
+        other = kp.counts_in_other_folds(D.vid[st["train"]], fold[:n_tr], S["folds"], K + 1) * S["folds"] / (S["folds"] - 1)
+        pop_logged[:n_tr] = np.log1p(other[fold[:n_tr], D.vid[st["train"]]]); pop_draw[:n_tr] = np.log1p(other[fold[:n_tr], draw[:n_tr]])
+    XL = np.column_stack([kp.tree_features(D, zero, agg, rows), pop_logged])
+    XD = np.column_stack([kp.tree_features(D, zero, agg, rows, draw, table), pop_draw])
     r = y[rows].astype(np.float64); tr_, va_, te_ = part == 0, part == 1, part == 2
     p_log = np.zeros(len(rows)); p_draw = np.zeros(len(rows)); q_log = np.zeros(len(rows)); q_draw = np.zeros(len(rows))
     trees = {"propensity": [], "outcome": []}
@@ -212,7 +237,7 @@ def off_policy(D, agg, ev, S, y, der):
         XL[:, kp.RATE_COLUMN] = rate[D.vid[rows]]; XD[:, kp.RATE_COLUMN] = rate[draw]
         # propensity: logged against uniform draws
         m = fit_lgb(np.r_[XL[fit], XD[fit]], np.r_[np.ones(fit.sum()), np.zeros(fit.sum())],
-                    np.r_[XL[va_], XD[va_]], np.r_[np.ones(va_.sum()), np.zeros(va_.sum())])
+                    np.r_[XL[va_], XD[va_]], np.r_[np.ones(va_.sum()), np.zeros(va_.sum())], trees=propensity_trees)
         trees["propensity"].append(int(m.best_iteration_))
         pl, pd_ = predict(m, XL), predict(m, XD)
         p_log[out] = pl[out]; p_draw[out] = pd_[out]
@@ -245,6 +270,13 @@ def off_policy(D, agg, ev, S, y, der):
     g = kp.dr_target(q_log, wc, r)
     m = fit_lgb(np.r_[XL[tr_, F], XD[tr_, F]], np.r_[g[tr_], q_draw[tr_]], np.r_[XL[va_, F], XD[va_, F]], np.r_[g[va_], q_draw[va_]], regression=True)
     scores["standard_dr"] = predict(m, Xte); fitted["standard_dr"] = int(m.best_iteration_)
+    if dr_loss:
+        a = wc * (r - q_log); lg_ = lambda k: np.r_[np.ones(k.sum(), bool), np.zeros(k.sum(), bool)]
+        m, base = fit_dr_loss(np.r_[XL[tr_, F], XD[tr_, F]], np.r_[a[tr_], q_draw[tr_]], lg_(tr_),
+                              np.r_[XL[va_, F], XD[va_, F]], np.r_[a[va_], q_draw[va_]], lg_(va_))
+        scores["standard_dr_loss"] = base + predict(m, Xte); fitted["standard_dr_loss"] = int(m.best_iteration_)
+    if keep is not None:
+        keep.update(p_logged=p_log, p_draw=p_draw, part=part, weight=w, count_logged=np.expm1(pop_logged))
     log("policy trees", fitted)
     other_clips = {}
     for c in (5.0, 100.0):                                             # the same two policies at other clips

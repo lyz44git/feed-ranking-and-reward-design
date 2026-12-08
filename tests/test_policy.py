@@ -127,6 +127,29 @@ def test_doubly_robust_target():
     assert abs(est - truth.mean()) < 0.01
 
 
+def test_doubly_robust_loss_recovers_the_outcome_where_the_planned_regression_shrinks_the_correction():
+    # two kinds of video, equally likely under uniform draws (u = 0.5); the feed shows kind 1 nine times in ten
+    u, p, truth, q = 0.5, np.array([0.1, 0.9]), np.array([0.2, 0.6]), 0.4          # q: an outcome model that is wrong
+    kind_logged = np.r_[np.zeros(200, int), np.ones(1800, int)]; kind_draw = np.r_[np.zeros(1000, int), np.ones(1000, int)]
+    w = u / p[kind_logged]; r = truth[kind_logged]
+    # the regression of the plan: logged exposures and draws together, each with its target
+    target = np.r_[kp.dr_target(np.full(2000, q), w, r), np.full(2000, q)]; kind = np.r_[kind_logged, kind_draw]
+    planned = np.array([target[kind == k].mean() for k in (0, 1)])
+    assert np.allclose(planned, q + u / (u + p) * (truth - q)) and not np.allclose(planned, truth, atol=0.03)
+    # the doubly robust loss: its minimizer is the outcome
+    s7 = load_step("s7_policies")
+    X = kind[:, None].astype(float); t = np.r_[w * (r - q), np.full(2000, q)]; logged = np.r_[np.ones(2000, bool), np.zeros(2000, bool)]
+    m, base = s7.fit_dr_loss(X, t, logged, X, t, logged, n_jobs=1)
+    assert np.allclose(base + m.predict(np.array([[0.0], [1.0]])), truth, atol=0.02)
+
+
+def test_counts_in_other_folds_leave_out_the_rows_own_fold():
+    video = np.array([1, 1, 1, 2, 2, 3]); fold = np.array([0, 1, 1, 0, 2, 2])
+    c = kp.counts_in_other_folds(video, fold, 3, 4)
+    assert c.shape == (3, 4) and (c[:, 0] == 0).all()
+    assert list(c[:, 1]) == [2, 1, 3] and list(c[:, 2]) == [1, 2, 1] and list(c[:, 3]) == [1, 1, 0]
+
+
 def test_folds_and_cohorts_keep_a_user_together():
     users = np.repeat(np.arange(200) * 3, 4)
     for part, groups in ((kp.user_folds(users), kp.FOLDS), (kp.cohorts_of(users), kp.COHORTS)):
@@ -175,6 +198,7 @@ def section5_claims():
     """Every result quoted in section 5, formatted from the result files as the README prints it."""
     R = json.loads((ROOT / "out" / "final" / "step7.json").read_text())
     R0 = json.loads((ROOT / "out" / "final" / "results.json").read_text())
+    K = json.loads((ROOT / "out" / "final" / "step7_checks.json").read_text())
     V, D, O, B, C = (R["policy_value_top10pct"], R["difference_from_transformer"], R["other_differences"], R["bandits"],
                      R["standard_feed"])
     pct = lambda x, k=1: f"{100 * x:.{k}f}%"
@@ -193,6 +217,24 @@ def section5_claims():
     chk = C["usual_offline_check_with_weights"]; clips = C["policies_at_other_clips"]["100"]
     g_lin, g_ucb, g_pick = gap(D["linear_all_outcomes"]), gap(D["linucb"]), gap(O["linucb_minus_uniform_then_linear"])
     g_dr = gap(D["standard_dr"])
+    # the checks run after the plan (steps/s8_checks.py)
+    KO = K["same_number_of_outcomes"]; KV = KO["policy_value_top10pct"]; KS = K["standard_feed"]
+    same = "transformer_on_exposures_shown_at_random"
+    assert KO["outcomes_seen"] == B["runs"]["linucb"]["outcomes_seen"]
+    g_same = gap(KO["differences"][f"linucb_minus_{same}"]); ex = KO["differences"]["linucb_minus_greedy_linear"]["long_view"]
+    assert ex["ci95"][0] > 0
+    g_explore = (f"{100 * ex['estimate']:.2f} points", f"({100 * ex['ci95'][0]:.2f} to {100 * ex['ci95'][1]:.2f})")
+    klv = lambda variant, k: pct(KS[variant]["policy_value_top10pct"][k]["long_view"]["estimate"])
+    free, other = "no_tree_limit", "no_tree_limit_counts_from_other_folds"
+    kp_ = lambda variant: KS[variant]["standard_feed"]["propensity"]
+    w_test = lambda variant: f"{kp_(variant)['weights_test_users']['mean_before_clipping']:.1f}"
+    weighted = [v["policy_value_top10pct"][k]["long_view"]["estimate"] for v in KS.values() for k in ("standard_ips", "standard_dr", "standard_dr_loss")]
+    assert max(weighted) < V["standard_unweighted"]["long_view"]["estimate"]
+    for v in KS.values():                               # the weighted policies are losses against the unweighted trees in every variant
+        assert all(d["long_view"]["ci95"][1] < 0 for d in v["difference_from_unweighted"].values())
+    rates = [v["standard_feed"]["showing_at_random"]["long_view"][k]["estimate"] for v in KS.values() for k in ("self_normalized_ips", "doubly_robust")]
+    gaps = [kp_(v)[c]["largest_gap"] for v in KS for c in ("calibration_train_out_of_fold", "calibration_test_users")]
+    dr_trees = [v["standard_feed"]["trees"]["standard_dr_loss"] for v in KS.values()]
     claims = [
         f"long-viewed {lv('transformer')} of the time",
         f"Fitted to all {n_rand} outcomes of the train users' random exposures, it reaches {lv('linear_all_outcomes')}, "
@@ -206,7 +248,20 @@ def section5_claims():
         f"({lv('uniform_then_linear')})",
         f"epsilon-greedy reaches {lv('epsilon_greedy_trees')}, against {lv('uniform_then_trees')} for trees fitted after random showing",
         f"long-viewed {pct(B['runs']['linucb']['long_view_of_exposures_shown_while_learning'])} of the time, against "
-        f"{pct(B['runs']['uniform_then_linear']['long_view_of_exposures_shown_while_learning'])} for videos shown at random",
+        f"{pct(B['runs']['uniform_then_linear']['long_view_of_exposures_shown_while_learning'])} for videos shown at random to the same users",
+        f"the Transformer reaches {pct(KV[same]['long_view']['estimate'])}, {g_same[0]} below LinUCB {g_same[1]}",
+        f"the exploration bonus accounts for {g_explore[0]} of that {g_explore[1]}",
+        f"never shows {pct(P['share_of_pool_never_in_train_standard_feed'])} of the pool",
+        f"Without the limit it stops between {min(kp_(free)['trees']['propensity']):,} and {max(kp_(free)['trees']['propensity']):,} trees, "
+        f"and the two policies stay at {klv(free, 'standard_ips')} and {klv(free, 'standard_dr')}",
+        f"the test users' weights averaged {w_test('as_planned')} before clipping",
+        f"they average {w_test(other)}, and the policies reach {klv(other, 'standard_ips')} and {klv(other, 'standard_dr')}",
+        f"reach {klv('as_planned', 'standard_dr_loss')} with the planned weights and {klv(other, 'standard_dr_loss')} with the other two changes",
+        f"stay below the unweighted ones ({lv('standard_unweighted')})",
+        f"stays between {pct(min(rates))} and {pct(max(rates))}",
+        f"a limit of {K['propensity_tree_limit']:,} trees",
+        f"stop after {min(dr_trees)} to {max(dr_trees)} trees",
+        f"within {np.ceil(1000 * max(gaps)) / 10:.1f} points of the share logged",
         f"an AUC of {P['auc_logged_against_uniform_draws']:.2f}, and {pct(P['share_of_uniform_draws_with_weight_above_clip'], 0)} of the draws",
         f"Clipped at {R['settings']['clip']:g}, the inverse-propensity weights leave an effective sample of "
         f"{pct(W['effective_sample_share_after_clipping'], 0)} of the {n_std} exposures",
@@ -215,14 +270,15 @@ def section5_claims():
         f"The doubly robust policy is {g_dr[0]} below the Transformer {g_dr[1]}",
         f"({pct(clips['standard_ips']['long_view'])} and {pct(clips['standard_dr']['long_view'])} at a clip of 100)",
         f"Videos shown at random are long-viewed {pct(S['random_exposures']['estimate'])} of the time",
-        f"that rate is {pct(S['standard_feed_mean']['estimate'])} as logged, {pct(S['self_normalized_ips']['estimate'])} with the "
-        f"weights and {pct(S['doubly_robust']['estimate'])} doubly robust",
+        f"that rate is {pct(S['standard_feed_mean']['estimate'])} as logged, {pct(S['self_normalized_ips']['estimate'])} with "
+        f"self-normalized weights and {pct(S['doubly_robust']['estimate'])} doubly robust",
         f"(AUC {chk['trained_on_standard_feed']['weighted_auc_on_standard_feed']:.3f} against "
         f"{chk['trained_on_random_exposures']['weighted_auc_on_standard_feed']:.3f})",
         f"at its limit of {max(P['trees']['propensity']):,} trees",
     ]
     table = [("Transformer of section 1", "transformer", f"{n_rand} random exposures"),
              ("Linear model of LinUCB, every outcome", "linear_all_outcomes", f"{n_rand} random exposures"),
+             ("Trees of section 1", "lgb_history_summaries", f"{n_rand} random exposures"),
              ("LinUCB", "linucb", f"{seen} it chose to show"), ("Thompson sampling", "thompson", f"{seen} it chose to show"),
              ("Linear model, no exploration", "greedy_linear", f"{seen} it chose to show"),
              ("Linear model after random showing", "uniform_then_linear", f"{seen} shown at random"),
@@ -233,9 +289,12 @@ def section5_claims():
              ("Trees, standard feed, inverse propensity", "standard_ips", f"{n_std} standard-feed exposures"),
              ("Trees, standard feed, doubly robust", "standard_dr", f"{n_std} standard-feed exposures"),
              ("Shown at random", "shown_at_random", "")]
-    for label, k, source in table:
-        v = V[k]["long_view"]
-        claims.append(" ".join(f"| {label} | {source} | {pct(v['estimate'])} ({pct(v['ci95'][0])} to {pct(v['ci95'][1])}) | {sec(k)} |".split()))
+    row = lambda label, source, v: " ".join(f"| {label} | {source} | {pct(v['long_view']['estimate'])} ({pct(v['long_view']['ci95'][0])} to "
+                                            f"{pct(v['long_view']['ci95'][1])}) | {v['watch_seconds']['estimate']:.1f} |".split())
+    claims += [row(label, source, V[k]) for label, k, source in table]
+    claims += [row("Transformer, as many outcomes (check)", f"{seen} shown at random", KV[same]),
+               row("Trees, standard feed, doubly robust loss (check)", f"{n_std} standard-feed exposures",
+                   KS["as_planned"]["policy_value_top10pct"]["standard_dr_loss"])]
     return R, R0, claims
 
 

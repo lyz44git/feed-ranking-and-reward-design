@@ -7,7 +7,8 @@ instead of the standard feed raised the long-view rate of its top picks from 12.
 it by about one point.**
 
 **[Explore the interactive version →](https://lyz44git.github.io/feed-ranking-and-reward-design/)** Change how much of each user's ranked list is shown, which
-offline score picks the model, and what the ranker is rewarded for, and the charts follow.
+offline score picks the model, what the ranker is rewarded for, and how a learned policy gets its outcomes, and the
+charts follow.
 
 When a short-video feed ranks candidate videos for a user, which choices decide whether the ranking serves the user?
 
@@ -181,7 +182,9 @@ logged exposures: by a contextual bandit, which learns from the outcomes of the 
 correcting the standard feed's log for the feed's own choices. On the same test exposures, neither picks better videos
 than the Transformer of section 1, whose top picks are long-viewed 19.3% of the time. The rule fixed before the run
 asked for a gain from any one of three named policies: LinUCB, LinUCB's model fitted to every outcome, and the doubly
-robust policy from the standard feed. All three fall below the Transformer, as they did on the pilot.
+robust policy from the standard feed. All three fall below the Transformer, as they did on the pilot. They fall short
+for different reasons: the bandits see a tenth of the outcomes, and the standard feed lacks the exposures that weights
+would have to stand in for.
 
 With every outcome in hand, the bandit's model is one more supervised ranker. LinUCB's model is a linear regression
 with one intercept per video. Fitted to all 470,538 outcomes of the train users' random exposures, it reaches 19.0%,
@@ -190,30 +193,47 @@ exposure has already done the exploring, and a bandit has nothing left to choose
 
 A bandit that must earn its outcomes sees a tenth of them. Run over the train users in 20 cohorts, showing each user
 the top 10% of the user's random exposures and seeing only those outcomes, LinUCB sees 46,921 outcomes. Its learned
-policy reaches 15.7%, 3.6 points below the Transformer (3.3 to 3.9), with 9.8 seconds watched against 12.1. Thompson
-sampling reaches 15.7%, and the same model with no exploration 15.6%. Choosing which outcomes to see is worth 0.9
-points (0.7 to 1.1) over fitting the same model to as many exposures shown at random (14.9%). With trees it does not
-help: epsilon-greedy reaches 14.3%, against 14.6% for trees fitted after random showing. What the bandit buys is the
-exposures themselves. While it learns, the videos LinUCB shows are long-viewed 14.0% of the time, against 8.6%
-for videos shown at random.
+policy reaches 15.7%, 3.6 points below the Transformer (3.3 to 3.9), with 9.8 seconds watched against 12.1. The gap is
+the number of outcomes, not the method: trained on as many exposures shown at random, the Transformer reaches 15.0%,
+0.7 points below LinUCB (0.5 to 0.9). Thompson sampling reaches 15.7%, and the same model with no exploration 15.6%.
+Choosing which outcomes to see is worth 0.9 points (0.7 to 1.1) over fitting the same model to as many exposures shown
+at random (14.9%); the exploration bonus accounts for 0.15 points of that (0.01 to 0.27). With trees it does not help:
+epsilon-greedy reaches 14.3%, against 14.6% for trees fitted after random showing. What the bandit buys is the
+exposures themselves. While it learns, the videos LinUCB shows are long-viewed 14.0% of the time, against 8.6% for
+videos shown at random to the same users.
 
 Weights do not turn the standard feed into random exposures. A model that tells the feed's exposures from uniform
 draws of the pool for the same user and moment separates them with an AUC of 0.91, and 35% of the draws are videos
-the feed would show that user less than a twentieth as often as chance. Clipped at 20, the inverse-propensity
+the feed would show that user less than a twentieth as often as chance. The feed never shows 8.4% of the pool to the
+train users at all. Clipped at 20, the inverse-propensity
 weights leave an effective sample of 11% of the 419,032 exposures. Trees fitted to the standard feed with these
 weights pick worse videos than the same trees without them: 10.0% with inverse-propensity weights and 10.8% with the
 doubly robust correction, against 11.6% unweighted and 18.7% for the same trees on random exposures. The doubly robust
 policy is 8.5 points below the Transformer (8.1 to 9.0). Heavier weights do worse (9.8% and 9.7% at a clip of 100).
 
 Random exposures show why. Videos shown at random are long-viewed 8.5% of the time. Estimated from the same users'
-standard feed, that rate is 35.4% as logged, 30.9% with the weights and 31.6% doubly robust. The weights remove the
-selection that the released features record. The feed chose on more than those, so what a user watches among the
+standard feed, that rate is 35.4% as logged, 30.9% with self-normalized weights and 31.6% doubly robust. At best the
+weights remove the selection that the released features record. The feed chose on more than those, so what a user watches among the
 feed's choices says little about what the user would watch among videos the feed did not choose. The usual offline
 check of section 2 still prefers the worse ranker when weighted (AUC 0.691 against 0.643).
 
+Three choices in the weighting could each have produced this, and checks run after the plan find that none did
+([`out/final/step7_checks.json`](out/final/step7_checks.json)). The propensity model had stopped at its limit of 2,000
+trees, still improving on the validation users. Without the limit it stops between 2,785 and 3,621 trees, and the two
+policies stay at 10.0% and 10.8%. Among a video's exposures the model counted the train user's own, so a rarely shown
+video looked likelier for a train user than for a test user: the test users' weights averaged 8.1 before clipping,
+where calibrated weights average 1. Counted among other users only, they average 1.4, and the policies reach 10.2% and
+10.7%. The doubly robust regression of the plan applies only part of its correction. Fitted to logged exposures and
+draws together, it moves the prediction towards the outcome by the fraction u/(u + p), where p is the feed's
+propensity for the video and u the uniform one, so least where the feed shows a video most. Trees fitted to the doubly
+robust loss itself reach 10.5% with the planned weights and 11.0% with the other two changes. In every variant the
+weighted trees stay below the unweighted ones (11.6%), and the standard feed's estimate of the random rate stays
+between 30.8% and 31.6%.
+
 These results are narrower than the question. The bandits are simulated on cohorts of users, choose among each user's
 randomly exposed videos rather than the pool, and stop after one pass; a bandit run for longer sees more outcomes.
-One propensity model was tried, and it was still improving on the validation users at its limit of 2,000 trees.
+The history behind an exposure is the logged one, which includes the outcomes of exposures the bandit did not show.
+One outcome model and one draw per logged exposure were tried.
 Every policy maximizes the outcome of one exposure, because the release does not allow a session to be followed;
 policy-gradient methods and policies that plan over several exposures were not tried.
 
@@ -223,23 +243,28 @@ policy-gradient methods and policies that plan over several exposures were not t
 |---|---|---|---|
 | Transformer of section 1 | 470,538 random exposures | 19.3% (18.6% to 20.0%) | 12.1 |
 | Linear model of LinUCB, every outcome | 470,538 random exposures | 19.0% (18.3% to 19.7%) | 11.6 |
+| Trees of section 1 | 470,538 random exposures | 18.7% (18.0% to 19.4%) | 11.7 |
 | LinUCB | 46,921 it chose to show | 15.7% (15.2% to 16.2%) | 9.8 |
 | Thompson sampling | 46,921 it chose to show | 15.7% (15.1% to 16.3%) | 10.0 |
 | Linear model, no exploration | 46,921 it chose to show | 15.6% (15.0% to 16.1%) | 9.5 |
 | Linear model after random showing | 46,921 shown at random | 14.9% (14.3% to 15.4%) | 9.8 |
+| Transformer, as many outcomes (check) | 46,921 shown at random | 15.0% (14.5% to 15.5%) | 10.2 |
 | Epsilon-greedy trees | 46,921 it chose to show | 14.3% (13.8% to 14.8%) | 9.8 |
 | Trees, no exploration | 46,921 it chose to show | 13.9% (13.5% to 14.4%) | 9.7 |
 | Trees after random showing | 46,921 shown at random | 14.6% (14.1% to 15.1%) | 9.8 |
 | Trees, standard feed, unweighted | 419,032 standard-feed exposures | 11.6% (11.1% to 12.2%) | 8.4 |
 | Trees, standard feed, inverse propensity | 419,032 standard-feed exposures | 10.0% (9.5% to 10.5%) | 8.0 |
 | Trees, standard feed, doubly robust | 419,032 standard-feed exposures | 10.8% (10.3% to 11.4%) | 8.2 |
+| Trees, standard feed, doubly robust loss (check) | 419,032 standard-feed exposures | 10.5% (10.0% to 11.0%) | 8.1 |
 | Shown at random | | 8.5% (8.3% to 8.8%) | 7.0 |
+
+Rows marked (check) were run after the plan and are not part of its rule.
 
 </details>
 
-<sub><b>Methods.</b> Every policy is scored as in sections 2 and 3, on the same test exposures; each random exposure has the same propensity, so the replay estimate needs no weights. Bandits: the train users arrive in 20 cohorts in random order; the bandit shows each user the top 10% of the user's random exposures, sees those outcomes only, and is updated after each cohort; the first cohort is shown at random; five seeds, values averaged. LinUCB ([Li et al. 2010](https://arxiv.org/abs/1003.0146), hybrid model) ranks by the prediction plus 0.3 times its confidence width; Thompson sampling draws from the posterior with its standard deviation scaled by 0.1; epsilon is 0.1; after the last cohort each bandit ranks by its prediction alone. Standard feed: each logged exposure is paired with one video drawn uniformly from the pool for the same user and moment, and LightGBM classifies logged against drawn, cross-fitted in five folds of users; the weight is the inverse odds, clipped at 20. The doubly robust policy regresses on the outcome model's prediction for the draws and on prediction + weight × (outcome − prediction) for the logged exposures. Settings were chosen on the pilot users. Intervals from 500 bootstrap draws of test users. All numbers are in [`out/final/step7.json`](out/final/step7.json).</sub>
+<sub><b>Methods.</b> Every policy is scored as in sections 2 and 3, on the same test exposures; each random exposure has the same propensity, so the replay estimate needs no weights. Bandits: the train users arrive in 20 cohorts in random order; the bandit shows each user the top 10% of the user's random exposures, sees those outcomes only, and is updated after each cohort; the first cohort is shown at random; five seeds, values averaged. LinUCB ([Li et al. 2010](https://arxiv.org/abs/1003.0146), hybrid model) ranks by the prediction plus 0.3 times its confidence width; Thompson sampling draws from the posterior with its standard deviation scaled by 0.1; epsilon is 0.1; after the last cohort each bandit ranks by its prediction alone. Standard feed: each logged exposure is paired with one video drawn uniformly from the pool for the same user and moment, and LightGBM classifies logged against drawn, cross-fitted in five folds of users; the weight is the inverse odds, clipped at 20. The doubly robust policy regresses on the outcome model's prediction for the draws and on prediction + weight × (outcome − prediction) for the logged exposures. Settings were chosen on the pilot users. Intervals from 500 bootstrap draws of test users, with the pool of videos held fixed; differences are computed before rounding. Checks run after the plan ([`steps/s8_checks.py`](steps/s8_checks.py)): the Transformer of section 1 trained on the exposures shown at random in each of the five runs, with the epoch chosen on the validation users' random exposures as in section 1; the propensity model with a limit of 50,000 trees, and with each video's exposures counted outside the exposure's own fold of users; trees that minimize the doubly robust estimate of the squared error on uniform draws, whose validation loss is noisy enough that they stop after 4 to 8 trees. In 20 groups by predicted probability, the propensity model's prediction is within 1.5 points of the share logged, for train users out of fold and for test users, in every variant. All numbers are in [`out/final/step7.json`](out/final/step7.json) and, for the checks, [`out/final/step7_checks.json`](out/final/step7_checks.json).</sub>
 
-<img src="figures/figure5_final.png" alt="Three panels: long-view rate of the top-ranked videos for the supervised ranker, the bandits and the policies learned from the standard feed; the bandits' long-view rate against the number of outcomes seen; the long-view rate of videos shown at random as estimated from random exposures and from the standard feed with and without weights." width="100%">
+<a href="https://lyz44git.github.io/feed-ranking-and-reward-design/#policy"><img src="figures/figure5_final.png" alt="Three panels: long-view rate of the top-ranked videos for the supervised ranker, the bandits and the policies learned from the standard feed; the bandits' long-view rate against the number of outcomes seen; the long-view rate of videos shown at random as estimated from random exposures and from the standard feed with and without weights." width="100%"></a>
 
 **Figure 5. Policies learned from the logs, on the test exposures of sections 1 to 3.** *Notes:* A, long-view rate of the top 10% of each test user's random exposures under each policy, with 95% intervals from 500 bootstrap draws of users. B, the same rate for each bandit's learned policy after 1, 2, 3, 5, 7, 10, 15 and 20 cohorts, against the number of outcomes it has seen, averaged over five seeds; solid lines use the linear model and dashed lines the trees. C, the long-view rate of videos shown at random: observed on the test users' random exposures, and estimated from the same users' standard feed as logged, with self-normalized inverse-propensity weights and with the doubly robust estimator.
 
@@ -297,8 +322,9 @@ Section 5 was planned after sections 1 to 4, in a third plan,
 [`design/analysis_plan_step7.md`](design/analysis_plan_step7.md) (scripts 5 and 6 are the summaries behind the figures
 and the sensitivity checks). Its pilot is the pilot users of sections 1 to 3; the settings of the bandits were chosen
 there ([`pilot/pilot_s7.py`](pilot/pilot_s7.py), [`out/pilot/step7.json`](out/pilot/step7.json)), and the pilot did not
-meet the rule either. The SHA-256 of the three plans, with the time each was recorded, is in
-[`logs/plan_hash.txt`](logs/plan_hash.txt).
+meet the rule either. The checks of section 5 ([`steps/s8_checks.py`](steps/s8_checks.py)) were run after its results;
+the plan names none of them, and they change none of its numbers. The SHA-256 of the three plans, with the time each
+was recorded, is in [`logs/plan_hash.txt`](logs/plan_hash.txt).
 
 ## Data sources and terms
 
@@ -328,7 +354,8 @@ src/kr/      data preparation, the network, unbiased evaluation, the caption mod
              and the weights of section 5
 steps/       one script per stage, in run order; results in out/<sample>/
 out/         results.json (sections 1 to 3), step4.json (section 4), explorer.json (curves behind Figures 2 to 4),
-             sensitivity.json (zero-length videos, same-millisecond events) and step7.json (section 5)
+             sensitivity.json (zero-length videos, same-millisecond events), step7.json (section 5) and
+             step7_checks.json (the checks of section 5)
 figures/     Figures 1 to 5, drawn from the result files
 docs/        interactive figures (GitHub Pages); build_data.py reads every number from the result files
 logs/        run logs and the SHA-256 of the plans
@@ -353,13 +380,14 @@ python steps/s4_captions.py <KuaiRand-Pure/data> pool_captions.parquet --sample 
 python steps/s5_explorer_data.py <KuaiRand-Pure/data> pool_captions.parquet --sample final
 python steps/s6_sensitivity.py <KuaiRand-Pure/data> --sample final
 python steps/s7_policies.py <KuaiRand-Pure/data> --sample final
+python steps/s8_checks.py <KuaiRand-Pure/data> --sample final
 python steps/s_figures.py --sample final
 python docs/build_data.py
 ```
 
 `--sample pilot` runs the same steps on the pilot. Tested with Python 3.13 on macOS (Apple M3 Ultra, PyTorch MPS).
 The networks of sections 1 to 3 take about 30 minutes on the final users, section 4, which loads both language
-models from Hugging Face, about 25 minutes, and section 5 about 15 minutes.
+models from Hugging Face, about 25 minutes, section 5 about 15 minutes and its checks about 25.
 
 ## Tests
 
@@ -376,9 +404,10 @@ videos; that a video with a recorded length of zero counts as fully watched, and
 the same millisecond are flagged; and that captions lose account mentions but keep hashtags. For section 5 they check
 that the bandits' linear model equals a ridge regression with one intercept per video, that its confidence bound and
 its Thompson draws centre on the prediction, that a bandit reads only the outcomes of the exposures it showed, that
-the features of a substituted video use only the user's earlier events, the weights and the doubly robust target, and
-that every number in section 5 equals the value in [`out/final/step7.json`](out/final/step7.json) or
-[`out/final/results.json`](out/final/results.json). They run on every push (see the badge above).
+the features of a substituted video use only the user's earlier events, the weights and the doubly robust target, that
+the doubly robust loss recovers the outcome where the planned regression shrinks its correction, and that every number
+in section 5 equals the value in [`out/final/step7.json`](out/final/step7.json),
+[`out/final/step7_checks.json`](out/final/step7_checks.json) or [`out/final/results.json`](out/final/results.json). They run on every push (see the badge above).
 
 ## License
 

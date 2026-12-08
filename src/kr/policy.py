@@ -193,6 +193,12 @@ def dr_target(q_logged, w, r):
     return q_logged + w * (r - q_logged)
 
 
+def counts_in_other_folds(video, fold, folds, n_videos):
+    """Array [fold, video]: the number of rows of the video in the other folds."""
+    c = np.zeros((folds, n_videos)); np.add.at(c, (fold, video), 1)
+    return c.sum(0) - c
+
+
 def user_folds(users, folds=FOLDS, seed=SEED):
     """Fold of each row, constant within a user."""
     uniq = np.unique(users); f = np.random.default_rng(seed).permutation(len(uniq)) % folds
