@@ -10,7 +10,7 @@
 <body data-page="index">
 <div class="top"><div class="wrap">
   <a class="brand" href="index.html" style="color:inherit;text-decoration:none">Feed ranking</a>
-  <nav id="nav"><a href="#logs" data-page="logs">1 · Training logs</a><a href="#check" data-page="check">2 · Offline check</a><a href="#reward" data-page="reward">3 · Reward</a><a href="#cold" data-page="cold">4 · New videos</a></nav>
+  <nav id="nav"><a href="#logs" data-page="logs">1 · Training logs</a><a href="#check" data-page="check">2 · Offline check</a><a href="#reward" data-page="reward">3 · Reward</a><a href="#cold" data-page="cold">4 · New videos</a><a href="#policy" data-page="policy">5 · Learned policies</a></nav>
   <button class="btn ghost toggle-theme" id="theme" type="button" aria-label="Switch light or dark theme">◐</button>
 </div></div>
 <header class="hero"><div class="wrap">
@@ -18,7 +18,7 @@
   <h1 class="serif">What a feed ranker learns from matters more than the model.</h1>
   <p class="dek">A short-video app replaced some recommendations with videos drawn at random and released the logs. Users' responses to those videos show what a ranker would obtain, with no model of how the feed chooses. Change how long a list the ranker shows, which offline score picks the model, and what it is rewarded for, and the charts follow.</p>
   <div class="stats">
-    <div class="stat"><div class="n" data-count="exposures">0</div><div class="l">random exposures of held-out users, the ground truth for sections 1 to 3</div></div>
+    <div class="stat"><div class="n" data-count="exposures">0</div><div class="l">random exposures of held-out users, the ground truth for sections 1 to 3 and 5</div></div>
     <div class="stat"><div class="n" data-count="users">0</div><div class="l">held-out users, none of whom any model was trained on</div></div>
     <div class="stat"><div class="n"><span class="o" data-count="lvStd" data-suffix="%">0</span><span class="vs">→</span><span data-count="lvRand" data-suffix="%">0</span></div><div class="l">long-view rate of each user's top 10%, trained on the standard feed and on random exposures</div></div>
   </div>
@@ -101,12 +101,52 @@
   </div>
 </div></section>
 
+<section class="part" id="policy"><div class="wrap">
+  <div class="kicker">5 · A policy learned from the logs</div>
+  <h2 class="serif">A policy learned from the logs does not beat the supervised ranker.</h2>
+  <p class="lead">A policy can be learned without predicting every outcome first: by a bandit that sees the outcome only of the videos it chooses to show, or from the standard feed with weights that undo the feed's own choices. Scored on the same held-out random exposures, neither picks better videos than the ranker of section 1: the bandit sees a tenth of the outcomes, and the standard feed lacks the exposures that weights would have to stand in for.</p>
+  <div class="card">
+    <h3>Outcome of each policy's top 10%, on the same test exposures</h3>
+    <p class="sub">Choose an outcome. Bars are 95% intervals; the dashed line is the supervised ranker of section 1.</p>
+    <div class="ctrl"><span class="lab">Outcome</span><div class="seg" id="seg-pol"><button type="button" data-v="long_view">Long-view rate</button><button type="button" data-v="watch_seconds">Seconds watched</button></div></div>
+    <div id="c-pol"></div>
+    <div class="legend" id="lg-pol"></div>
+    <p class="note">Each policy ranks every test user's random exposures and its top 10% is pooled over users, as in sections 1 to 3. Intervals from 500 resamples of test users. The rule fixed before the run asked for a gain over the Transformer from LinUCB, from LinUCB's model fitted to every outcome, or from the doubly robust policy; none gains.</p>
+  </div>
+  <div class="card">
+    <h3>What a bandit has learned, by how many outcomes it has seen</h3>
+    <p class="sub">The train users arrive in 20 cohorts. The bandit shows each user a tenth of the user's random exposures and sees only those outcomes. Move the slider through the cohorts; the last point on the right is the same model fitted to every outcome.</p>
+    <div class="ctrl"><span class="lab">Model</span><div class="seg" id="seg-learn"><button type="button" data-v="linear">Linear, one intercept per video</button><button type="button" data-v="trees">Trees</button></div></div>
+    <div class="slider"><span class="lab">Cohorts seen</span><input type="range" id="rg-learn" min="0" max="7" step="1" value="7"><output id="out-learn"></output></div>
+    <div id="c-learn"></div>
+    <div class="legend" id="lg-learn"></div>
+    <div class="readout" id="ro-learn"></div>
+    <p class="note">Long-view rate of the top 10% of each test user's random exposures, ranked by the bandit's prediction after 1, 2, 3, 5, 7, 10, 15 and 20 cohorts, averaged over five seeds; the horizontal axis is on a log scale. "After random showing" fits the same model to as many exposures shown at random. The diamond is a check run after the plan: the Transformer of section 1 trained on as many outcomes, shown at random.</p>
+  </div>
+  <div class="card">
+    <h3>Trees fitted to the standard feed, with weights towards random exposure</h3>
+    <p class="sub">The weight of a logged exposure is how much less often the feed shows that video to that user than chance would. Choose where the weights are clipped, and how far the propensity model is grown.</p>
+    <div class="ctrl"><span class="lab">Clip weights at</span><div class="seg" id="seg-clip"><button type="button" data-v="5">5</button><button type="button" data-v="20">20</button><button type="button" data-v="100">100</button></div>
+      <span class="lab" style="margin-left:10px">Propensity model</span><div class="seg" id="seg-prop"><button type="button" data-v="planned">As planned</button><button type="button" data-v="no_tree_limit">No limit on trees</button><button type="button" data-v="no_tree_limit_counts_from_other_folds">And counts from other users</button></div></div>
+    <div id="c-std"></div>
+    <div class="readout" id="ro-std"></div>
+    <p class="note">Long-view rate of the top 10% of each test user's random exposures. The plan fixed the clip at 20 and one propensity model, which stopped at its limit of 2,000 trees and counted a train user's own exposure among a video's exposures. The other two propensity models, and the doubly robust loss, are checks run afterwards. Effective sample is (sum of weights)² over the sum of squared weights, as a share of the logged exposures.</p>
+  </div>
+  <div class="card">
+    <h3>A check of the weights against exposures that were in fact random</h3>
+    <p class="sub">How often is a video shown at random long-viewed? The random exposures give the answer. The weights try to recover it from the same users' standard feed.</p>
+    <div id="c-ope"></div>
+    <p class="note">Test users, from the first random exposure on; weights clipped at 20, from the selected propensity model. Bars are 95% intervals from 500 resamples of users. At best the weights remove the selection that the released features record; the feed chose on more than those.</p>
+    <p class="src">Section <a href="https://github.com/lyz44git/feed-ranking-and-reward-design#5-a-policy-learned-from-the-logs-does-not-beat-the-supervised-ranker">5</a> of the repository.</p>
+  </div>
+</div></section>
+
 <footer><div class="wrap">
   <p>All numbers on this page are read from the result files of the repository (<code>out/final/</code>) by <code>docs/build_data.py</code>; the curves, calibration, lengths and video-level scores come from <code>steps/s5_explorer_data.py</code>. Pre-specified rules, methods and limits are in the README. Data: KuaiRand-Pure and its video captions (Gao et al. 2022), released under CC BY 4.0.</p>
   <p><a href="https://github.com/lyz44git/feed-ranking-and-reward-design">The repository on GitHub</a></p>
 </div></footer>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=20261125a"></script>
-<script src="assets/explorer.js?v=20261125a"></script>
+<script src="data.js?v=20261208a"></script>
+<script src="assets/explorer.js?v=20261208a"></script>
 </body>
 </html>

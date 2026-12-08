@@ -319,6 +319,144 @@ const SH = D.shares, shareLab = s => (s * 100 >= 1 ? fmt(100 * s, 0) : fmt(100 *
   draw(false); redrawers.push(() => draw(false));
 })();
 
+/* ---------- 5a: policies learned from the logs ---------- */
+(() => {
+  const host = $("#c-pol"), lgd = $("#lg-pol"), P = D.step7.top, Df = D.step7.diff;
+  const K = [["transformer", "Transformer of section 1", "--navy"], ["lgb_history_summaries", "Trees of section 1", "--navy"],
+    ["linear_all_outcomes", "LinUCB's model, every outcome", "--navy"],
+    ["linucb", "LinUCB", "--blue"], ["thompson", "Thompson sampling", "--blue"], ["greedy_linear", "Linear model, no exploration", "--blue"],
+    ["uniform_then_linear", "Linear model after random showing", "--light"], ["epsilon_greedy_trees", "Epsilon-greedy trees", "--blue"],
+    ["greedy_trees", "Trees, no exploration", "--blue"], ["uniform_then_trees", "Trees after random showing", "--light"],
+    ["standard_unweighted", "Standard feed, unweighted", "--orange"], ["standard_ips", "Standard feed, inverse propensity", "--orange"],
+    ["standard_dr", "Standard feed, doubly robust", "--orange"], ["shown_at_random", "Shown at random", "--grey"]];
+  let outc = "long_view";
+  function draw(anim) {
+    const f = v => outc === "long_view" ? pct(v) : fmt(v, 1) + " s";
+    const w = W(host), wide = w >= 560, rowH = wide ? 28 : 36, h = K.length * rowH + 50, L = wide ? 250 : 12, R = w - 64, T = 10;
+    const svg = svgIn(host, w, h), max = niceMax(Math.max(...K.map(([k]) => P[k][outc].hi)) * 1.02), x = lin(0, max, L, R);
+    ticksTo(max).forEach(v => { el("line", { x1: x(v), x2: x(v), y1: T, y2: h - 36, class: "gridl" }, svg);
+      txt(svg, x(v), h - 20, outc === "long_view" ? fmt(100 * v, 0) + "%" : fmt(v, 0), { "text-anchor": "middle" }); });
+    const rx = x(P.transformer[outc].est); el("line", { x1: rx, x2: rx, y1: T, y2: h - 36, class: "s-navy", "stroke-dasharray": "4 3" }, svg);
+    K.forEach(([k, lab, col], i) => {
+      const v = P[k][outc], yy = T + i * rowH + (wide ? 14 : 22);
+      if (wide) txt(svg, L - 12, yy + 4, lab, { "text-anchor": "end", class: "t-ink" }); else txt(svg, L, yy - 10, lab, { "font-size": 11 });
+      const ln = el("line", { x1: x(v.lo), x2: anim ? x(v.lo) : x(v.hi), y1: yy, y2: yy, stroke: css(col), "stroke-width": 4, "stroke-linecap": "round", opacity: .45 }, svg);
+      const c = el("circle", { cx: anim ? x(0) : x(v.est), cy: yy, r: 6, fill: css(col), class: "s-card", "stroke-width": 2 }, svg);
+      txt(svg, x(v.hi) + 8, yy + 4, f(v.est), { class: "t-strong halo" });
+      if (anim) whenVisible(host, () => setTimeout(() => animate([[c, { cx: x(v.est) }], [ln, { x2: x(v.hi) }]], 700), 50 * i));
+      const gap = outc === "long_view" && Df[k] ? `<br>${fmt(100 * Df[k].est, 1)} points from the Transformer (${fmt(100 * Df[k].lo, 1)} to ${fmt(100 * Df[k].hi, 1)})` : "";
+      hoverTip(c, `${lab}<br><b>${f(v.est)}</b> (95% CI ${f(v.lo)} to ${f(v.hi)})${gap}`);
+    });
+    lgd.innerHTML = [["--navy", `Fitted to every outcome of the random exposures (${fmt(D.step7.train_outcomes)})`], ["--blue", `Bandit: sees the outcomes of the videos it shows (${fmt(D.step7.outcomes_seen[D.step7.outcomes_seen.length - 1])})`],
+      ["--light", "The same number of outcomes, shown at random"], ["--orange", `Standard feed (${fmt(D.step7.standard_exposures)} exposures)`]]
+      .map(([col, lab]) => `<span><i style="background:${css(col)}"></i>${lab}</span>`).join("");
+  }
+  segControl($("#seg-pol"), v => { outc = v; draw(true); }, outc);
+  draw(true); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 5b: what a bandit has learned ---------- */
+(() => {
+  const host = $("#c-learn"), lgd = $("#lg-learn"), ro = $("#ro-learn"), rg = $("#rg-learn"), out = $("#out-learn"), S = D.step7;
+  const X = S.outcomes_seen, N = S.train_outcomes, top = k => S.top[k].long_view.est;
+  const SETS = {
+    linear: { lines: [["uniform_then_linear", "After random showing", "--grey", 1.8], ["greedy_linear", "No exploration", "--orange", 1.8],
+                      ["thompson", "Thompson sampling", "--blue", 1.8], ["linucb", "LinUCB", "--navy", 3]], full: "linear_all_outcomes", lead: "linucb" },
+    trees: { lines: [["uniform_then_trees", "After random showing", "--grey", 1.8], ["greedy_trees", "No exploration", "--orange", 1.8],
+                     ["epsilon_greedy_trees", "Epsilon-greedy", "--navy", 3]], full: "lgb_history_summaries", lead: "epsilon_greedy_trees" } };
+  let set = "linear";
+  function draw(anim) {
+    const w = W(host), h = Math.min(380, Math.max(280, w * .5)), L = 56, R = w - (w < 560 ? 16 : 24), T = 14, B = h - 44;
+    const svg = svgIn(host, w, h), M = SETS[set], x = lg(2000, 600000, L, R), y = lin(0.08, 0.2, B, T), i = +rg.value;
+    gridY(svg, y, [0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2], L, R, v => fmt(100 * v, 0) + "%");
+    axisX(svg, x, w < 560 ? [2000, 20000, 200000] : [2000, 5000, 20000, 50000, 200000, 500000], B, v => fmt(v), "Outcomes the model has seen (log scale)");
+    const ty = y(top("transformer")); el("line", { x1: L, x2: R, y1: ty, y2: ty, class: "s-navy", "stroke-dasharray": "5 4", "stroke-width": 1.4 }, svg);
+    txt(svg, L + 4, ty - 6, w < 560 ? "Transformer, every outcome" : "Transformer of section 1, every outcome", { class: "t-muted halo", "font-size": 11 });
+    const xs = x(X[i]); el("line", { x1: xs, x2: xs, y1: T, y2: B, stroke: css("--orange"), "stroke-width": 1, "stroke-dasharray": "2 3" }, svg);
+    M.lines.forEach(([k, lab, col, sw]) => {
+      const pts = X.map((n, j) => [x(n), y(S.curve[k][j])]);
+      const p = el("path", { d: path(pts), fill: "none", stroke: css(col), "stroke-width": sw, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+      if (anim) drawIn(p, host, 1.2);
+      const c = el("circle", { cx: xs, cy: y(S.curve[k][i]), r: 5.5, fill: css(col), class: "s-card", "stroke-width": 2 }, svg);
+      hoverTip(c, `${lab}<br>after ${S.cohorts[i]} of 20 cohorts, ${fmt(X[i])} outcomes: <b>${pct(S.curve[k][i])}</b>`);
+    });
+    // the same model with every outcome of the random exposures
+    const last = X.length - 1, fx = x(N), fy = y(top(M.full));
+    el("line", { x1: x(X[last]), y1: y(S.curve[M.lead][last]), x2: fx, y2: fy, stroke: css("--navy"), "stroke-width": 1.4, "stroke-dasharray": "2 4" }, svg);
+    const fc = el("circle", { cx: fx, cy: fy, r: 6.5, fill: css("--navy"), class: "s-card", "stroke-width": 2 }, svg);
+    txt(svg, fx - 4, fy + 24, w < 560 ? "same model" : "same model, every outcome", { "text-anchor": "end", class: "t-muted halo", "font-size": 11 });
+    hoverTip(fc, `The same model fitted to all ${fmt(N)} outcomes<br><b>${pct(top(M.full))}</b>`);
+    // a check run after the plan: the Transformer trained on as many outcomes, shown at random
+    const sv = S.same_outcomes.transformer_on_exposures_shown_at_random, sx = x(X[last]), sy = y(sv.est);
+    const sm = el("rect", { x: sx - 5.5, y: sy - 5.5, width: 11, height: 11, transform: `rotate(45 ${sx} ${sy})`, fill: css("--card"), stroke: css("--navy"), "stroke-width": 2 }, svg);
+    txt(svg, sx + 12, sy + 4, w < 560 ? "Transformer" : "Transformer, as many outcomes", { class: "t-muted halo", "font-size": 11 });
+    const ov = el("rect", { x: L, y: T, width: x(X[last]) - 8 - L, height: B - T, fill: "transparent" }, svg);
+    hoverTip(sm, `Transformer of section 1 trained on ${fmt(X[last])} outcomes shown at random<br><b>${pct(sv.est)}</b> (95% CI ${pct(sv.lo)} to ${pct(sv.hi)})`);
+    ov.addEventListener("pointermove", e => { const px = e.clientX - svg.getBoundingClientRect().left;
+      let best = 0; X.forEach((n, j) => { if (Math.abs(x(n) - px) < Math.abs(x(X[best]) - px)) best = j; });
+      if (best !== +rg.value) { rg.value = best; update(); } });
+    lgd.innerHTML = M.lines.slice().reverse().map(([k, lab, col]) => `<span><i style="background:${css(col)}"></i>${lab} <b>${pct(S.curve[k][i])}</b></span>`).join("");
+    ro.innerHTML = [[M.lines[M.lines.length - 1][1], S.while_learning[M.lead]], ["Shown at random", S.while_learning[M.lines[0][0]]]]
+      .map(([lab, v]) => `<div><div class="k">${lab}</div><div class="v">${pct(v)} <small>long views among the videos shown while learning</small></div></div>`).join("");
+  }
+  function update() { out.textContent = `${S.cohorts[+rg.value]} of 20 · ${fmt(X[+rg.value])} outcomes`; draw(false); }
+  segControl($("#seg-learn"), v => { set = v; draw(true); }, set);
+  rg.addEventListener("input", update); out.textContent = `${S.cohorts[+rg.value]} of 20 · ${fmt(X[+rg.value])} outcomes`;
+  draw(true); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 5c, 5d: the standard feed with weights ---------- */
+(() => {
+  const host = $("#c-std"), ro = $("#ro-std"), oh = $("#c-ope"), S = D.step7, V = S.standard, top = k => S.top[k].long_view.est;
+  let clip = S.clip, pm = "planned"; const bars = {};
+  function rowsOf() {
+    const c = V[pm].clips[clip], rows = [["random", "The same trees on random exposures", top("lgb_history_summaries"), "--navy"],
+      ["unweighted", "Standard feed, unweighted", top("standard_unweighted"), "--grey"],
+      ["ips", "Inverse-propensity weights", c.standard_ips, "--orange"], ["dr", "Doubly robust, as planned", c.standard_dr, "--orange"]];
+    if (c.standard_dr_loss !== undefined) rows.push(["drl", "Doubly robust loss", c.standard_dr_loss, "--orange"]);
+    return rows;
+  }
+  function draw(anim) {
+    const rows = rowsOf(), w = W(host), wide = w >= 560, rowH = wide ? 40 : 50, h = 5 * rowH + 30, L = wide ? 250 : 12, R = w - 70, T = 8;
+    const svg = svgIn(host, w, h), x = lin(0, 0.2, L, R);
+    rows.forEach(([k, lab, v, col], i) => {
+      const yy = T + i * rowH + (wide ? 0 : 12);
+      if (wide) txt(svg, L - 12, yy + 22, lab, { "text-anchor": "end", class: "t-ink" }); else txt(svg, L, yy + 2, lab, { class: "t-ink", "font-size": 12 });
+      el("rect", { x: L, y: yy + 8, width: R - L, height: 22, rx: 6, class: "f-pale" }, svg);
+      const b = el("rect", { x: L, y: yy + 8, width: anim ? (bars[k] || 0) : x(v) - L, height: 22, rx: 6, fill: css(col) }, svg);
+      const t = txt(svg, anim ? L + (bars[k] || 0) + 8 : x(v) + 8, yy + 24, pct(v), { class: "t-strong" });
+      if (anim) animate([[b, { width: x(v) - L }], [t, { x: x(v) + 8 }]], 600);
+      bars[k] = x(v) - L; hoverTip(b, `${lab}<br>long-view rate of the top 10%: <b>${pct(v)}</b>`);
+    });
+    if (rows.length < 5) txt(svg, L, T + 4 * rowH + 24, "Doubly robust loss: fitted at a clip of 20 only", { class: "t-muted", "font-size": 12 });
+    txt(svg, L, h - 6, "Long-view rate of each test user's top 10%", { class: "t-muted", "font-size": 11 });
+    const c = V[pm].clips[clip];
+    ro.innerHTML = `<div><div class="k">Effective sample</div><div class="v">${pct(c.ess, 0)} <small>of ${fmt(S.standard_exposures)} exposures</small></div></div>`
+      + `<div><div class="k">Weights clipped</div><div class="v">${pct(c.clipped, 1)}</div></div>`
+      + `<div><div class="k">Propensity model</div><div class="v">${fmt(Math.min(...V[pm].trees))}–${fmt(Math.max(...V[pm].trees))} <small>trees per fold, AUC ${fmt(V[pm].auc, 2)}</small></div></div>`;
+  }
+  function drawCheck(anim) {
+    const C = V[pm].check, K = [["random_exposures", "Observed on random exposures", "--navy"], ["standard_feed_mean", "Standard feed, as logged", "--grey"],
+      ["self_normalized_ips", "Standard feed, self-normalized weights", "--orange"], ["doubly_robust", "Standard feed, doubly robust", "--orange"]];
+    const w = W(oh), wide = w >= 560, rowH = wide ? 40 : 50, h = K.length * rowH + 30, L = wide ? 270 : 12, R = w - 70, T = 8;
+    const svg = svgIn(oh, w, h), x = lin(0, 0.4, L, R);
+    K.forEach(([k, lab, col], i) => {
+      const v = C[k], yy = T + i * rowH + (wide ? 0 : 12);
+      if (wide) txt(svg, L - 12, yy + 22, lab, { "text-anchor": "end", class: "t-ink" }); else txt(svg, L, yy + 2, lab, { class: "t-ink", "font-size": 12 });
+      el("rect", { x: L, y: yy + 8, width: R - L, height: 22, rx: 6, class: "f-pale" }, svg);
+      const b = el("rect", { x: L, y: yy + 8, width: anim ? 0 : x(v.est) - L, height: 22, rx: 6, fill: css(col) }, svg);
+      el("line", { x1: x(v.lo), x2: x(v.hi), y1: yy + 19, y2: yy + 19, stroke: css("--ink"), "stroke-width": 1.5 }, svg);
+      txt(svg, x(v.hi) + 8, yy + 24, pct(v.est), { class: "t-strong" });
+      if (anim) whenVisible(oh, () => animate([[b, { width: x(v.est) - L }]], 700));
+      hoverTip(b, `${lab}<br><b>${pct(v.est)}</b> (95% CI ${pct(v.lo)} to ${pct(v.hi)})`);
+    });
+    txt(svg, L, h - 6, "Long-view rate of videos shown at random", { class: "t-muted", "font-size": 11 });
+  }
+  segControl($("#seg-clip"), v => { clip = v; draw(true); }, clip);
+  segControl($("#seg-prop"), v => { pm = v; draw(true); drawCheck(false); }, pm);
+  whenVisible(host, () => draw(true)); draw(false); drawCheck(true); redrawers.push(() => { draw(false); drawCheck(false); });
+})();
+
 /* ---------- nav and theme ---------- */
 $("#theme").addEventListener("click", () => {
   const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
