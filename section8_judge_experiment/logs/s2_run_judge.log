@@ -1,0 +1,13 @@
+2026-12-11T12:29:44 plan d0054a0042d22306b43824cff448be0a851f42c92d7510b8e12f736bd64ffa44 prompts 13440
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/339 [00:00<?, ?it/s]Loading weights:  12%|█▏        | 42/339 [00:00<00:00, 384.48it/s]Loading weights:  28%|██▊       | 96/339 [00:00<00:00, 467.96it/s]Loading weights:  44%|████▎     | 148/339 [00:00<00:00, 483.60it/s]Loading weights:  58%|█████▊    | 197/339 [00:00<00:00, 477.96it/s]Loading weights:  72%|███████▏  | 245/339 [00:00<00:00, 461.95it/s]Loading weights:  90%|████████▉ | 304/339 [00:00<00:00, 490.71it/s]Loading weights: 100%|██████████| 339/339 [00:00<00:00, 486.92it/s]
+  32/13440 prompts, 5s
+  1632/13440 prompts, 220s
+  3232/13440 prompts, 415s
+  4832/13440 prompts, 597s
+  6432/13440 prompts, 768s
+  8032/13440 prompts, 952s
+  9632/13440 prompts, 1121s
+  11232/13440 prompts, 1283s
+  12832/13440 prompts, 1430s
+done in 1479s

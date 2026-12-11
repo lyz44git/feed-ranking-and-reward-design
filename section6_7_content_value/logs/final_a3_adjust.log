@@ -1,0 +1,19 @@
+wrote out/final/a3_adjust.json
+video 4392 all 7.82
+  naive      rho 0.397  top-decile value 10.03
+  reg_cov    rho 0.385  top-decile value 10.38
+  user_fe    rho 0.403  top-decile value 10.42
+  ipw        rho 0.395  top-decile value 10.36
+  dr         rho 0.441  top-decile value 10.41
+  random     rho 0.666  top-decile value 15.26
+  gap closed: {'spearman_with_heldout_random': {'reg_cov': -0.04, 'user_fe': 0.02, 'ipw': -0.01, 'dr': 0.16}, 'heldout_value_top_decile': {'reg_cov': 0.07, 'user_fe': 0.08, 'ipw': 0.06, 'dr': 0.07}}
+tag 38 all 6.99
+  naive      rho 0.683  top-decile value 8.71
+  reg_cov    rho 0.696  top-decile value 8.66
+  user_fe    rho 0.680  top-decile value 8.66
+  ipw        rho 0.703  top-decile value 8.71
+  dr         rho 0.703  top-decile value 8.71
+  naive_eqv  rho 0.682  top-decile value 8.71
+  dr_eqv     rho 0.700  top-decile value 8.71
+  random     rho 0.965  top-decile value 9.36
+  gap closed: {'spearman_with_heldout_random': {'reg_cov': 0.05, 'user_fe': -0.01, 'ipw': 0.07, 'dr': 0.07, 'naive_eqv': -0.0, 'dr_eqv': 0.06}, 'heldout_value_top_decile': {'reg_cov': -0.08, 'user_fe': -0.08, 'ipw': 0.0, 'dr': 0.0, 'naive_eqv': -0.0, 'dr_eqv': 0.0}}

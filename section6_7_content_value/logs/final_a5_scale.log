@@ -1,0 +1,11 @@
+wrote out/final/a5_scale.json
+{'random_exposures_all_users': 942648, 'random_exposures_choosing_users': 573471, 'random_exposures_heldout_users': 369177, 'feed_exposures_all_users': 842334, 'feed_exposures_choosing_users': 501585, 'distinct_videos_random': 7529, 'distinct_videos_feed': 7228, 'users': 21828, 'median_feed_exposures_per_eligible_video_choosing': 44.0}
+feed {'spearman_with_heldout_random': 0.3967332088127773, 'heldout_value_top_decile': 10.02511877394636}
+2 15007 0.182 10.59 True
+5 37428 0.303 11.76 True
+10 74613 0.409 12.57 True
+20 148422 0.516 13.4 True
+40 294725 0.599 14.35 True
+80 552538 0.663 15.15 True
+all 573471 0.666 15.26 True
+{'spearman_feed_rand_all_eligible': 0.44519644038550055, 'n_all': 5254, 'spearman_feed_rand_videos_seen_by_under_5pct_of_users': 0.441238571628685, 'n_under_5pct': 5097}

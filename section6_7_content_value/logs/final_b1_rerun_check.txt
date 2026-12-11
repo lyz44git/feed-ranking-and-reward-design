@@ -1,0 +1,2 @@
+first final run vs rerun of b1_return.json: 1843 values present in both, 0 differ; keys only in first run: 108 (all under 'surrogate/'): True; keys only in rerun: 82
+differing keys: 

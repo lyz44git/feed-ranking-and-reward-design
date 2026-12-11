@@ -1,0 +1,13 @@
+wrote out/final/a1b_unseen_pool.json
+log_duration                 raw F 1.00 p 0.4607 | adjusted F 0.98 p 0.5057
+is_ad                        raw F 0.96 p 0.5375 | adjusted F 0.99 p 0.4843
+log_pre_feed_exposures       raw F 2.59 p 1.595e-06 | adjusted F 0.74 p 0.8576
+tag_39                       raw F 1.16 p 0.2427 | adjusted F 1.03 p 0.4267
+tag_3                        raw F 1.12 p 0.2868 | adjusted F 0.95 p 0.5489
+tag_20                       raw F 0.64 p 0.9471 | adjusted F 0.67 p 0.924
+tag_12                       raw F 1.34 p 0.09198 | adjusted F 1.36 p 0.08253
+tag_9                        raw F 1.57 p 0.01983 | adjusted F 1.54 p 0.02395
+upload_LongImport            raw F 1.21 p 0.1899 | adjusted F 1.17 p 0.2275
+upload_Web                   raw F 1.09 p 0.3373 | adjusted F 1.01 p 0.4464
+other_fold_random_watch_s    raw F 1.78 p 0.003666 | adjusted F 1.03 p 0.4184
+{'sample': 'final', 'pool_size': 7529, 'min_p_bonferroni_raw': 1.7542621168672274e-05, 'median_F_raw': 1.1595883884842264, 'min_p_bonferroni_minus_unseen_pool_mean': 0.26344684865309087, 'median_F_minus_unseen_pool_mean': 1.0130253375770149, 'affinity': {'n_draws': 661648, 'permutation_mean': 0.08215305859023266, 'permutation_sd': 8.784847552985198e-05, 'observed_mean_same_tag_share': 0.08159747201631286, 'z_raw': -6.32437353714809, 'p_raw': 0.001996007984031936, 'expected_shift_from_skipping_seen_videos': -0.0006071724858016652, 'observed_minus_expected_shift': 0.08220464450211451, 'z_adjusted': 0.5872146508031896, 'p_adjusted': 0.5369261477045908, 'share_of_departure_explained': 1.092849457318446}, 'explained_by_skipping_seen_videos': True}

@@ -457,6 +457,261 @@ const SH = D.shares, shareLab = s => (s * 100 >= 1 ? fmt(100 * s, 0) : fmt(100 *
   whenVisible(host, () => draw(true)); draw(false); drawCheck(true); redrawers.push(() => { draw(false); drawCheck(false); });
 })();
 
+/* ---------- sections 6 to 8: shared row chart ---------- */
+const sgn = (v, d = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), d);
+// rows: {lab, est, lo, hi, col, val, tip, dim}; o: {min, max, ticks, tick, ref, refClass, labelW, padR, axis}
+function forest(host, rows, o, anim) {
+  const w = W(host), wide = w >= 560, rowH = wide ? (o.rowH || 32) : 40, h = rows.length * rowH + (o.axis ? 62 : 46);
+  const L = wide ? (o.labelW || 250) : 12, R = w - (o.padR || 84), T = 10, B = T + rows.length * rowH;
+  const svg = svgIn(host, w, h), x = lin(o.min, o.max, L, R), cl = v => Math.max(L, Math.min(R, x(v)));
+  o.ticks.forEach(v => { el("line", { x1: x(v), x2: x(v), y1: T, y2: B, class: "gridl" }, svg); txt(svg, x(v), B + 16, o.tick(v), { "text-anchor": "middle" }); });
+  if (o.ref !== undefined) el("line", { x1: x(o.ref), x2: x(o.ref), y1: T, y2: B, class: o.refClass || "s-grey", "stroke-dasharray": "4 3" }, svg);
+  rows.forEach((r, i) => {
+    const yy = T + i * rowH + (wide ? rowH / 2 : rowH / 2 + 6), g = el("g", { opacity: r.dim ? .32 : 1, class: "fade" }, svg);
+    if (wide) txt(g, L - 12, yy + 4, r.lab, { "text-anchor": "end", class: r.strong ? "t-navy" : "t-ink" }); else txt(g, L, yy - 10, r.lab, { "font-size": 11 });
+    const ln = el("line", { x1: cl(r.lo), x2: anim ? cl(r.lo) : cl(r.hi), y1: yy, y2: yy, stroke: css(r.col), "stroke-width": 4, "stroke-linecap": "round", opacity: .45 }, g);
+    const c = el("circle", { cx: anim ? x(o.ref !== undefined ? o.ref : o.min) : cl(r.est), cy: yy, r: 6, fill: css(r.col), class: "s-card", "stroke-width": 2 }, g);
+    txt(g, cl(r.hi) + 8, yy + 4, r.val, { class: "t-strong halo" });
+    if (anim) whenVisible(host, () => setTimeout(() => animate([[c, { cx: cl(r.est) }], [ln, { x2: cl(r.hi) }]], 700), 50 * i));
+    if (r.tip) hoverTip(c, r.tip);
+  });
+  if (o.axis) txt(svg, L, h - 6, o.axis, { class: "t-muted", "font-size": 11 });
+}
+// horizontal limits and ticks that cover every interval and a reference value
+function span(rows, ref, step) {
+  let lo = Math.min(ref, ...rows.map(r => r.lo)), hi = Math.max(ref, ...rows.map(r => r.hi));
+  const s = step || niceStep((hi - lo) / 5); lo = Math.floor(lo / s - 0.15) * s; hi = Math.ceil(hi / s + 0.15) * s;
+  const ticks = []; for (let v = lo; v <= hi + 1e-9; v += s) ticks.push(+v.toFixed(6));
+  return { min: lo, max: hi, ticks };
+}
+
+/* ---------- 6a: held-out watch time of the top decile, and content tags ---------- */
+(() => {
+  const host = $("#c-val"), th = $("#c-tags"), ro = $("#ro-val"), S = D.s6;
+  const K = [["top_rand", "Random-exposure ranking, top decile", "--navy"], ["top_feed", "Feed-log ranking, top decile", "--orange"], ["all", "All eligible videos", "--grey"]];
+  let outc = "watch_s";
+  const f = v => outc === "watch_s" ? fmt(v, 1) + " s" : pct(v);
+  function draw(anim) {
+    const V = S.value[outc], max = niceMax(V.top_rand.hi * 1.04);
+    forest(host, K.map(([k, lab, col]) => ({ lab, col, est: V[k].est, lo: V[k].lo, hi: V[k].hi, val: f(V[k].est), strong: k === "top_rand",
+      tip: `${lab}<br><b>${f(V[k].est)}</b> (95% CI ${f(V[k].lo)} to ${f(V[k].hi)})` })),
+      { min: 0, max, ticks: ticksTo(max), tick: v => outc === "watch_s" ? fmt(v, 0) : fmt(100 * v, 0) + "%", labelW: 230, rowH: 44,
+        axis: (outc === "watch_s" ? "Watch seconds per random exposure" : "Long-view rate of random exposures") + `, held-out users (${fmt(V.videos_scored)} videos)` }, anim);
+    ro.innerHTML = [["Rank correlation of the two values", fmt(V.spearman.est, 2), `${fmt(V.spearman.lo, 2)} to ${fmt(V.spearman.hi, 2)}, ${fmt(V.videos)} videos (a different sample from the chart)`],
+      ["Feed log's top decile outside the random-exposure top decile", pct(V.miss.est, 0), `${pct(V.miss.lo, 0)} to ${pct(V.miss.hi, 0)}, ${fmt(V.videos)} videos`],
+      ["Two halves of the random exposures disagree on", pct(V.split_miss.est, 0), "of their top decile"]]
+      .map(([k, v, s]) => `<div><div class="k">${k}</div><div class="v">${v} <small>${s}</small></div></div>`).join("");
+    drawTags();
+  }
+  function drawTags() {
+    const T = S.value[outc].tags, w = W(th), h = Math.min(360, Math.max(280, w * .85)), L = 44, R = w - 12, Tp = 16, B = h - 44;
+    const svg = svgIn(th, w, h), m = niceMax(Math.max(...T.levels.flatMap(t => [t.rand, t.feed])) * 1.05), x = lin(0, m, L, R), y = lin(0, m, B, Tp);
+    gridY(svg, y, ticksTo(m), L, R, v => fmt(v, 1));
+    axisX(svg, x, ticksTo(m), B, v => fmt(v, 1), "Tag's value under random exposure (1 = average)");
+    txt(svg, L, Tp - 5, "Tag's value in the feed log (1 = average)", { class: "t-muted", "font-size": 11 });
+    el("line", { x1: x(0), y1: y(0), x2: x(m), y2: y(m), class: "s-grey", "stroke-dasharray": "4 4" }, svg);
+    el("line", { x1: x(1), x2: x(1), y1: Tp, y2: B, class: "axis", opacity: .45 }, svg); el("line", { x1: L, x2: R, y1: y(1), y2: y(1), class: "axis", opacity: .45 }, svg);
+    T.levels.forEach(t => {
+      const c = el("circle", { cx: x(t.rand), cy: y(t.feed), r: 3 + Math.sqrt(t.n) / 4.5, fill: css(t.flip ? "--orange" : "--navy"), "fill-opacity": t.flip ? .95 : .5, class: "hot" }, svg);
+      hoverTip(c, `Tag ${t.id} · ${fmt(t.n)} videos<br>random exposures: <b>${fmt(t.rand, 2)}×</b> the average<br>feed log: <b>${fmt(t.feed, 2)}×</b> the average`);
+    });
+    txt(svg, R, B - 22, `rank correlation ${fmt(T.spearman, 2)}`, { "text-anchor": "end", class: "t-navy halo" });
+    txt(svg, R, B - 7, `${T.flips} of ${T.levels.length} tags meet the interval-based reversal criterion`, { "text-anchor": "end", class: "t-orange halo", "font-size": 11 });
+  }
+  segControl($("#seg-val-out"), v => { outc = v; draw(true); }, outc);
+  draw(true); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 6b: reweighting observed exposures ---------- */
+(() => {
+  const host = $("#c-re"), ro = $("#ro-re"), lgd = $("#lg-re"), A = D.s6.realloc;
+  const K = [["random", "Random-exposure ranking", "--navy"], ["naive", "Feed-log ranking", "--orange"], ["reg_cov", "Feed log + user covariates", "--blue"],
+    ["user_fe", "Feed log + user fixed effects", "--blue"], ["ipw", "Feed log, inverse-propensity weights", "--blue"], ["dr", "Feed log, doubly robust", "--blue"],
+    ["naive_eqv", "Feed log, equal weight per video", "--light"], ["dr_eqv", "Doubly robust, equal weight per video", "--light"]];
+  let share = "0.1", level = "tag";
+  function draw(anim) {
+    const S = A[level].shares[share], unit = level === "tag" ? "content tags" : "videos";
+    const max = niceMax(Math.max(...Object.values(A[level].shares).flatMap(s => Object.values(s.rows).map(r => r.hi))) * 1.02);   // one axis for the three shares
+    forest(host, K.filter(([k]) => S.rows[k]).map(([k, lab, col]) => { const v = S.rows[k], cl = S.closed[k];
+      return { lab, col, est: v.est, lo: v.lo, hi: v.hi, strong: k === "random", val: `${sgn(v.est, 2)} s · ${sgn(v.pct, 1)}%`,
+        tip: `${lab}<br><b>${sgn(v.est, 2)} s</b> per exposure (95% CI ${sgn(v.lo, 2)} to ${sgn(v.hi, 2)}), ${sgn(v.pct, 1)}% above the unweighted mean`
+          + (cl !== undefined ? `<br>closes ${fmt(100 * cl, 0)}% of the gap between the feed-log and random-exposure gains` : "") }; }),
+      { min: 0, max, ticks: ticksTo(max), tick: v => fmt(v, 1), labelW: 270, padR: 130, axis: `Gain over the unweighted mean, watch seconds per exposure; ${fmt(100 * share, 0)}% of weight moved between ${unit}` }, anim);
+    lgd.innerHTML = [["--navy", "Random exposures"], ["--orange", "Feed log as it is"], ["--blue", "Feed log, adjusted for who was shown what"]]
+      .concat(level === "tag" ? [["--light", "Each video weighted equally within a tag"]] : [])
+      .map(([col, lab]) => `<span><i style="background:${css(col)}"></i>${lab}</span>`).join("");
+    const d = S.diff;
+    ro.innerHTML = (level === "tag"
+        ? `<div><div class="k">Random-exposure minus feed-log ranking</div><div class="v">${sgn(d.est, 2)} s <small>${fmt(d.lo, 2)} to ${fmt(d.hi, 2)}; ${fmt(d.pct, 1)}% of the unweighted mean</small></div></div>`
+        : `<div><div class="k">Random-exposure minus feed-log ranking</div><div class="v"><small>not shown for videos (recomputed on a different set of users)</small></div></div>`)
+      + `<div><div class="k">Unweighted mean</div><div class="v">${fmt(A[level].baseline, 2)} s <small>per exposure, ${fmt(A[level].exposures)} held-out random exposures</small></div></div>`
+      + `<div><div class="k">${level === "tag" ? "Content tags" : "Videos"} ranked</div><div class="v">${fmt(A[level].units)}</div></div>`;
+  }
+  segControl($("#seg-re-share"), v => { share = v; draw(true); }, share);
+  segControl($("#seg-re-level"), v => { level = v; draw(true); }, level);
+  whenVisible(host, () => draw(true)); draw(false); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 6c: random exposures per video against the whole feed log ---------- */
+(() => {
+  const host = $("#c-scale"), ro = $("#ro-scale"), rg = $("#rg-scale"), out = $("#out-scale"), S = D.s6.scale;
+  const P = S.points.concat([S.all]), X = S.caps.concat([S.caps[S.caps.length - 1] * 2.4]), n = S.caps.length;
+  const lab = i => i < n ? `${S.caps[i]} per video` : "all of them";
+  let m = "top";
+  function draw(anim) {
+    const w = W(host), h = Math.min(360, Math.max(270, w * .45)), L = 56, R = w - 24, T = 14, B = h - 44, i = +rg.value;
+    const svg = svgIn(host, w, h), x = lg(X[0] / 1.25, X[n] * 1.2, L, R), f = v => m === "top" ? fmt(v, 1) + " s" : fmt(v, 2);
+    const st = m === "top" ? 2 : 0.2, ymin = m === "top" ? Math.floor(S.base / st) * st : 0, ymax = Math.ceil(S.all[m] * 1.02 / st) * st, y = lin(ymin, ymax, B, T);
+    const ticks = []; for (let v = ymin; v <= ymax + 1e-9; v += st) ticks.push(+v.toFixed(6));
+    gridY(svg, y, ticks, L, R, v => m === "top" ? fmt(v, 0) + " s" : fmt(v, 1));
+    X.forEach((v, j) => { el("line", { x1: x(v), x2: x(v), y1: B, y2: B + 4, class: "axis" }, svg); txt(svg, x(v), B + 17, j < n ? String(S.caps[j]) : "all", { "text-anchor": "middle" }); });
+    txt(svg, (L + R) / 2, B + 36, "Random exposures kept per video (log scale)", { "text-anchor": "middle", class: "t-muted" });
+    const fy = y(S.feed[m]); el("line", { x1: L, x2: R, y1: fy, y2: fy, class: "s-orange", "stroke-dasharray": "5 4", "stroke-width": 1.6 }, svg);
+    txt(svg, R, fy + 15, `feed-log ranking, ${fmt(S.feed.exposures)} exposures`, { "text-anchor": "end", class: "t-orange halo", "font-size": 11 });
+    if (m === "top") { const by = y(S.base); el("line", { x1: L, x2: R, y1: by, y2: by, class: "s-grey", "stroke-dasharray": "5 4", "stroke-width": 1.4 }, svg);
+      txt(svg, R, by - 6, "all eligible videos", { "text-anchor": "end", class: "t-muted halo", "font-size": 11 });
+      el("path", { d: path(S.points.map((p, j) => [x(X[j]), y(p.hi)]).concat(S.points.map((p, j) => [x(X[j]), y(p.lo)]).reverse())) + "Z", class: "f-pale", stroke: "none" }, svg); }
+    const pts = P.map((p, j) => [x(X[j]), y(p[m])]);
+    const line = el("path", { d: path(pts.slice(0, n)), fill: "none", stroke: css("--navy"), "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    el("path", { d: path(pts.slice(n - 1)), fill: "none", stroke: css("--navy"), "stroke-width": 1.4, "stroke-dasharray": "2 4" }, svg);
+    if (anim) drawIn(line, host, 1.2);
+    pts.forEach(([px, py], j) => { const c = el("circle", { cx: px, cy: py, r: j === i ? 7 : 4, fill: css("--navy"), class: "s-card hot", "stroke-width": j === i ? 2.5 : 1.5 }, svg);
+      hoverTip(c, `${j < n ? "At most " + S.caps[j] + " random exposures per video" : "Every random exposure"}<br>${fmt(P[j].used)} exposures: <b>${f(P[j][m])}</b>`);
+      c.addEventListener("click", () => { rg.value = j; update(); }); });
+    el("line", { x1: pts[i][0], x2: pts[i][0], y1: T, y2: B, stroke: css("--orange"), "stroke-width": 1, "stroke-dasharray": "2 3" }, svg);
+    const p = P[i], beats = m === "top" ? p.beats_top : p.beats_spearman;
+    ro.innerHTML = `<div><div class="k">Random exposures used</div><div class="v">${fmt(p.used)} <small>against ${fmt(S.feed.exposures)} in the feed log</small></div></div>`
+      + `<div><div class="k">${m === "top" ? "Watch seconds of the top decile" : "Rank correlation with held-out value"}</div><div class="v" style="color:${css("--navy")}">${f(p[m])} <small>feed log ${f(S.feed[m])}</small></div></div>`
+      + `<div><div class="k">Against the whole feed-log ranking</div><div class="v"${beats ? "" : ` style="color:${css("--orange")}"`}>${beats ? "higher" : "lower"} <small>${m === "top" ? "top-decile watch time" : "rank correlation"}</small></div></div>`;
+  }
+  function update() { out.textContent = lab(+rg.value); draw(false); }
+  segControl($("#seg-sc"), v => { m = v; draw(true); }, m);
+  rg.addEventListener("input", update); out.textContent = lab(+rg.value);
+  draw(true); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 7a: what follows a randomly drawn video ---------- */
+(() => {
+  const host = $("#c-later"), ro = $("#ro-later"), S = D.s7;
+  // key, label, colour, unit of the coefficient, decimals, multiplier
+  const K = [["later_exposures", "Later exposures, same day", "--blue", " exposures", 3, 1], ["later_watch", "Later watch seconds, same day", "--blue", " s", 2, 1],
+    ["continues", "Any later exposure, same day", "--blue", " points", 2, 100], ["active_next", "Any pool-video exposure next day", "--navy", " points", 2, 100],
+    ["active_next_full", `Full log (${fmt(S.full.reg_users)} users): any exposure next day`, "--blue", " points", 2, 100], ["watch_next", "Watch seconds next day", "--blue", " s", 2, 1],
+    ["placebo_earlier", "Placebo: exposures earlier that day", "--grey", " exposures", 3, 1], ["placebo_active_prev", "Placebo: any exposure the day before", "--grey", " points", 2, 100],
+    ["placebo_watch_prev", "Placebo: watch seconds the day before", "--grey", " s", 2, 1]];
+  let t = "sd";
+  function draw(anim) {
+    const V = S.treat[t], rows = K.map(([k, lab, col, unit, d, mult]) => { const v = V.rows[k], q = 100 / v.mean, a = x => sgn(mult * x, d);
+      return { lab, col, est: v.est * q, lo: v.lo * q, hi: v.hi * q, val: sgn(v.est * q, 2) + "%", strong: k === "active_next",
+        tip: `${lab}<br><b>${a(v.est)}${unit}</b> (95% CI ${a(v.lo)} to ${a(v.hi)})<br>mean of the outcome ${fmt(mult * v.mean, mult === 100 ? 1 : 2)}${mult === 100 ? "%" : unit}; ${fmt(v.n)} ${k.includes("next") || k.includes("prev") ? "user-days" : "draws"}` }; });
+    const sp = span(rows, 0, t === "sd" ? 0.25 : 0.5);
+    forest(host, rows, Object.assign(sp, { tick: v => v === 0 ? "0%" : (v > 0 ? "+" : "−") + String(+Math.abs(v).toFixed(2)) + "%", ref: 0, labelW: 290, axis: "Estimate, % of outcome mean" }), anim);
+    const s = (v, lab) => `<div><div class="k">${lab}</div><div class="v">${sgn(v.est, 2)} s <small>${sgn(v.lo, 2)} to ${sgn(v.hi, 2)}; mean ${fmt(v.mean, 1)} s</small></div></div>`;
+    const an = V.rows.active_next;
+    ro.innerHTML = s(V.own, "Watch seconds on the draw itself") + s(V.to_end, "Watch seconds from the draw to the end of the day")
+      + `<div><div class="k">Smallest detectable effect, pool-video exposure next day</div><div class="v">${fmt(100 * an.mde, 2)} <small>percentage points; estimate ${sgn(100 * an.est, 2)}</small></div></div>`;
+  }
+  segControl($("#seg-lt"), v => { t = v; draw(true); }, t);
+  whenVisible(host, () => draw(true)); draw(false); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 7b: coverage of the released logs ---------- */
+(() => {
+  const host = $("#c-cover"), fh = $("#c-full"), ro = $("#ro-cover"), S = D.s7, F = S.full;
+  const K = [["share_exposures", "Pool videos, share of all exposures", "--orange", 2], ["active", "Days with any exposure, complete logs", "--navy", 0],
+    ["active_pool", "Days with a pool-video exposure", "--blue", 0], ["inactive_pool_but_active", "Days with no pool-video record but an exposure to another video", "--orange", 0]];
+  let t = "sd";
+  function draw(anim) {
+    const w = W(host), rowH = 58, h = K.length * rowH + 8, L = 0, R = w - 64, x = lin(0, 1, L, R), svg = svgIn(host, w, h);
+    K.forEach(([k, lab, col, d], i) => {
+      const yy = 4 + i * rowH, v = F[k];
+      txt(svg, L, yy + 12, lab, { class: "t-ink", "font-size": 12 });
+      el("rect", { x: L, y: yy + 20, width: R - L, height: 22, rx: 6, class: "f-pale" }, svg);
+      const b = el("rect", { x: L, y: yy + 20, width: anim ? 0 : Math.max(2, x(v) - L), height: 22, rx: Math.min(6, Math.max(1, (x(v) - L) / 2)), fill: css(col) }, svg);
+      txt(svg, x(v) + 8, yy + 36, pct(v, d), { class: "t-strong" });
+      if (anim) whenVisible(host, () => animate([[b, { width: Math.max(2, x(v) - L) }]], 700));
+      hoverTip(b, `${lab}<br><b>${pct(v, d)}</b>`);
+    });
+  }
+  function drawFull(anim) {
+    const V = S.treat[t], R = [[V.rows.active_next, `Pool videos, all ${fmt(S.users)} users`, "--navy"], [V.active_next_pool_same_users, `Pool videos, the ${fmt(F.reg_users)} users`, "--blue"],
+      [V.rows.active_next_full, `All videos, the ${fmt(F.reg_users)} users`, "--blue"]];
+    const rows = R.map(([v, lab, col]) => ({ lab, col, est: 100 * v.est, lo: 100 * v.lo, hi: 100 * v.hi, val: sgn(100 * v.est, 2),
+      tip: `${lab}<br><b>${sgn(100 * v.est, 2)} points</b> (95% CI ${sgn(100 * v.lo, 2)} to ${sgn(100 * v.hi, 2)})<br>${fmt(v.n)} user-days; smallest detectable effect ${fmt(100 * v.mde, 2)} points` }));
+    forest(fh, rows, Object.assign(span(rows, 0, 0.5), { tick: v => v === 0 ? "0" : sgn(v, 1), ref: 0, labelW: 190, padR: 60, rowH: 44, axis: "Any exposure next day, percentage points" }), anim);
+  }
+  ro.innerHTML = `<div><div class="k">Exposures per active day, complete logs</div><div class="v">${fmt(F.exposures_per_active_day, 0)} <small>of which ${fmt(F.pool_exposures_per_active_day, 1)} on pool videos</small></div></div>`
+    + `<div><div class="k">Exposures in the complete logs</div><div class="v">${fmt(F.exposures)} <small>${fmt(F.pool_exposures)} on pool videos; ${fmt(F.user_days)} user-days</small></div></div>`;
+  segControl($("#seg-full"), v => { t = v; drawFull(true); }, t);
+  whenVisible(host, () => draw(true)); draw(false); drawFull(true); redrawers.push(() => { draw(false); drawFull(false); });
+})();
+
+/* ---------- 8a: the judge against references ---------- */
+(() => {
+  const host = $("#c-jacc"), S = D.s8, A = S.levels;
+  const K = [["baseline_metadata_gbm_clear", "Trained metadata model", "--navy"], ["baseline_shorter_video_clear", "Rule: the shorter video", "--grey"],
+    ["baseline_longer_caption_clear", "Rule: the longer caption", "--grey"], ["accuracy_clear", "Language-model judge, one order", "--orange"],
+    ["accuracy_debiased_clear", "Language-model judge, two orders averaged", "--orange"], ["accuracy_tie", "Language-model judge on near-tied pairs (check)", "--grey"]];
+  function draw(anim) {
+    const rows = K.map(([k, lab, col]) => ({ lab, col, est: A[k].est, lo: A[k].lo, hi: A[k].hi, val: pct(A[k].est), strong: k === "baseline_metadata_gbm_clear",
+      tip: `${lab}<br><b>${pct(A[k].est)}</b> (95% CI ${pct(A[k].lo)} to ${pct(A[k].hi)})<br>${fmt(k === "accuracy_tie" ? S.n.tie : S.n.clear)} pairs` }));
+    forest(host, rows, { min: 0.4, max: 0.85, ticks: [0.4, 0.5, 0.6, 0.7, 0.8], tick: v => fmt(100 * v, 0) + "%", ref: 0.5, refClass: "s-orange", labelW: 320 }, anim);
+  }
+  draw(true); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 8b: position bias by the wrapper of the prompt ---------- */
+(() => {
+  const host = $("#c-jpos"), ro = $("#ro-jpos"), C = D.s8.cells;
+  const K = [["zh|AB", "Chinese instructions, labels A/B"], ["zh|12", "Chinese instructions, labels 1/2"], ["en|AB", "English instructions, labels A/B"], ["en|12", "English instructions, labels 1/2"]];
+  const noteLab = { any: "all pairs", none: "pairs with no note", first: "pairs with the note on the first option", second: "pairs with the note on the second option" };
+  let lang = "zh", label = "AB", note = "any";
+  function draw(anim) {
+    const sel = `${lang}|${label}`, rows = K.map(([k, lab]) => { const v = C[note][k].pick_first, off = v.lo > 0.5 || v.hi < 0.5;
+      return { lab, col: off ? "--orange" : "--blue", est: v.est, lo: v.lo, hi: v.hi, val: pct(v.est), dim: k !== sel, strong: k === sel,
+        tip: `${lab}, ${noteLab[note]}<br>first option scored strictly higher: <b>${pct(v.est)}</b> (95% CI ${pct(v.lo)} to ${pct(v.hi)})<br>${fmt(v.n)} pairs` }; });
+    forest(host, rows, { min: 0, max: 0.8, ticks: [0, 0.2, 0.4, 0.5, 0.6, 0.8], tick: v => fmt(100 * v, 0) + "%", ref: 0.5, labelW: 270, rowH: 38, axis: "Share of prompts in which the first option is scored strictly higher; dashed line: no position bias" }, anim);
+    const c = C[note][sel], a = (v, lab) => `<div><div class="k">${lab}</div><div class="v">${pct(v.est)} <small>${pct(v.lo, 0)} to ${pct(v.hi, 0)}; ${fmt(v.n)} clear pairs</small></div></div>`;
+    ro.innerHTML = `<div><div class="k">First option scored strictly higher</div><div class="v" style="color:${css(c.pick_first.lo > 0.5 || c.pick_first.hi < 0.5 ? "--orange" : "--blue")}">${pct(c.pick_first.est)} <small>${fmt(c.pick_first.n)} pairs</small></div></div>`
+      + a(c.correct_first, "Accuracy, correct video listed first") + a(c.correct_second, "Accuracy, correct video listed second");
+  }
+  segControl($("#seg-j-lang"), v => { lang = v; draw(false); }, lang);
+  segControl($("#seg-j-label"), v => { label = v; draw(false); }, label);
+  segControl($("#seg-j-note"), v => { note = v; draw(true); }, note);
+  draw(true); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 8c: randomized effects of the prompt ---------- */
+(() => {
+  const host = $("#c-jeff"), lgd = $("#lg-jeff"), S = D.s8;
+  const SETS = { choice: [["position", "Listed first"], ["cue", "Cue on it, not on the other (either cue)"], ["cue_a", "Cue “shown earlier today”, not on the other"], ["cue_b", "Cue “some users have viewed”, not on the other"]],
+    accuracy: [["correct_first", "Correct video listed first"], ["cue_on_correct", "Cue on the correct video, not the other"], ["duration", "Video length shown"],
+               ["language", "English instead of Chinese instructions"], ["any_cue", "Any cue present"], ["label", "Labels 1/2 instead of A/B"]] };
+  let set = "choice";
+  const p = v => v < 0.01 ? fmt(v, 4) : v < 0.1 ? fmt(v, 3) : fmt(v, 2);
+  function draw(anim) {
+    const rows = SETS[set].map(([k, lab]) => { const v = S[set][k], off = v.lo > 0 || v.hi < 0;
+      return { lab, col: off ? "--orange" : "--blue", est: 100 * v.est, lo: 100 * v.lo, hi: 100 * v.hi, val: sgn(100 * v.est, 1),
+        tip: `${lab}<br><b>${sgn(100 * v.est, 1)} points</b> (95% CI ${sgn(100 * v.lo, 1)} to ${sgn(100 * v.hi, 1)})<br>unadjusted randomization p = ${p(v.p)}${v.p_holm !== undefined ? "; Holm-adjusted over the seven primary tests " + p(v.p_holm) : " (secondary test, not adjusted)"}; ${fmt(v.n)} pairs` }; });
+    forest(host, rows, { min: -40, max: 40, ticks: [-40, -20, 0, 20, 40], tick: v => v === 0 ? "0" : sgn(v, 0), ref: 0, labelW: 300, padR: 70,
+      axis: set === "choice" ? "Effect on the probability that a video is picked, percentage points" : "Effect on accuracy on clear pairs, percentage points" }, anim);
+    lgd.innerHTML = [["--orange", "Interval excludes zero"], ["--blue", "Interval includes zero"]].map(([col, lab]) => `<span><i style="background:${css(col)}"></i>${lab}</span>`).join("")
+      + `<span>${fmt(S.ri_draws)} re-draws of each factor</span>`;
+  }
+  segControl($("#seg-j-eff"), v => { set = v; draw(true); }, set);
+  whenVisible(host, () => draw(true)); draw(false); redrawers.push(() => draw(false));
+})();
+
+/* ---------- 8d: the benchmark card ---------- */
+(() => {
+  const C = D.s8.card, esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const nice = s => esc(s).replace("+/-", "±").replace(/ - /g, " − ").replace("&gt;=", "≥").replace("&lt;=", "≤");
+  $("#card-judge").innerHTML = `<div class="tblwrap"><table class="tbl"><thead><tr><th>Metric</th><th style="text-align:right">Value</th><th>Passes if</th><th>Result</th></tr></thead><tbody>`
+    + C.rows.map(r => `<tr><td>${nice(r.metric)}</td><td class="num">${(r.value < 0 ? "−" : "") + fmt(Math.abs(r.value), 3)}</td><td>${nice(r.threshold)}</td><td class="${r.pass ? "pass" : "fail"}">${r.pass ? "passes" : "fails"}</td></tr>`).join("")
+    + `</tbody></table></div><div class="readout"><div><div class="k">Performance criteria met</div><div class="v">${C.rows.slice(0, -1).filter(r => r.pass).length} <small>of ${C.rows.length - 1}; ${esc(D.s8.model)}</small></div></div>`
+    + `<div><div class="k">Near-tie check</div><div class="v">${C.rows[C.rows.length - 1].pass ? "passed" : "failed"}</div></div></div>`;
+})();
+
 /* ---------- nav and theme ---------- */
 $("#theme").addEventListener("click", () => {
   const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;

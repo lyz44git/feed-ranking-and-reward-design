@@ -1,0 +1,2 @@
+2026-12-11T18:33:54Z  sha256  eea73f3bee97ec3fc92a6ac8fc46cf7dd2e3947424f1202168500b61c32c33a6  design/analysis_plan.md  (fixed before any step was run on the final users)
+2026-12-11T18:54:19Z  sha256  beecdbba47da78871f2ff7cdef8d1fe867066b64e8482e28176ccd7a6c135904  design/analysis_plan_addendum.md  (fixed before b2, a6, a1b and the changed b1 were run on the final users)

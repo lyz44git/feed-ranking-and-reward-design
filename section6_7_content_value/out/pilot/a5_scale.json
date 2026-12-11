@@ -1,0 +1,135 @@
+{
+ "sample": "pilot",
+ "outcome": "watch_s",
+ "n_eligible_videos": 4367,
+ "counts": {
+  "random_exposures_all_users": 235377,
+  "random_exposures_choosing_users": 141076,
+  "random_exposures_heldout_users": 94301,
+  "feed_exposures_all_users": 216055,
+  "feed_exposures_choosing_users": 130810,
+  "distinct_videos_random": 7493,
+  "distinct_videos_feed": 6538,
+  "users": 5457,
+  "median_feed_exposures_per_eligible_video_choosing": 12.0
+ },
+ "feed_log": {
+  "spearman_with_heldout_random": 0.22794849552963997,
+  "heldout_value_top_decile": 10.553753211009175
+ },
+ "heldout_value_all_eligible": 7.812255081337632,
+ "caps": {
+  "2": {
+   "max_random_exposures_per_video": 2,
+   "random_exposures_used": 14910,
+   "eligible_videos_reaching_cap": 4351,
+   "spearman_with_heldout_random": 0.167772540364888,
+   "heldout_value_top_decile": 10.832758973588671,
+   "heldout_value_top_decile_min_max_over_subsamples": [
+    10.169731964383065,
+    11.3924399494311
+   ],
+   "spearman_feed_vs_random_estimate": 0.03477670726452544,
+   "top_decile_gap_random_minus_feed_s": 0.27900576257949616,
+   "beats_feed_log_on_top_decile": true,
+   "beats_feed_log_on_spearman": false
+  },
+  "5": {
+   "max_random_exposures_per_video": 5,
+   "random_exposures_used": 37053,
+   "eligible_videos_reaching_cap": 4316,
+   "spearman_with_heldout_random": 0.26322932406290406,
+   "heldout_value_top_decile": 12.113685514878652,
+   "heldout_value_top_decile_min_max_over_subsamples": [
+    11.548424468278496,
+    12.608779029620209
+   ],
+   "spearman_feed_vs_random_estimate": 0.11476542285864237,
+   "top_decile_gap_random_minus_feed_s": 1.559932303869477,
+   "beats_feed_log_on_top_decile": true,
+   "beats_feed_log_on_spearman": true
+  },
+  "10": {
+   "max_random_exposures_per_video": 10,
+   "random_exposures_used": 73508,
+   "eligible_videos_reaching_cap": 4229,
+   "spearman_with_heldout_random": 0.3376969623572223,
+   "heldout_value_top_decile": 13.140959950557805,
+   "heldout_value_top_decile_min_max_over_subsamples": [
+    12.859243465545605,
+    13.614083303281646
+   ],
+   "spearman_feed_vs_random_estimate": 0.1940143954338443,
+   "top_decile_gap_random_minus_feed_s": 2.5872067395486305,
+   "beats_feed_log_on_top_decile": true,
+   "beats_feed_log_on_spearman": true
+  },
+  "20": {
+   "max_random_exposures_per_video": 20,
+   "random_exposures_used": 130770,
+   "eligible_videos_reaching_cap": 2027,
+   "spearman_with_heldout_random": 0.39565391654800436,
+   "heldout_value_top_decile": 14.017027916522224,
+   "heldout_value_top_decile_min_max_over_subsamples": [
+    13.897345080763584,
+    14.161112835493885
+   ],
+   "spearman_feed_vs_random_estimate": 0.270087343461656,
+   "top_decile_gap_random_minus_feed_s": 3.463274705513049,
+   "beats_feed_log_on_top_decile": true,
+   "beats_feed_log_on_spearman": true
+  },
+  "40": {
+   "max_random_exposures_per_video": 40,
+   "random_exposures_used": 141074,
+   "eligible_videos_reaching_cap": 1,
+   "spearman_with_heldout_random": 0.40081552566933665,
+   "heldout_value_top_decile": 14.015634573304158,
+   "heldout_value_top_decile_min_max_over_subsamples": [
+    14.015634573304157,
+    14.015634573304157
+   ],
+   "spearman_feed_vs_random_estimate": 0.27860896477271546,
+   "top_decile_gap_random_minus_feed_s": 3.4618813622949833,
+   "beats_feed_log_on_top_decile": true,
+   "beats_feed_log_on_spearman": true
+  },
+  "80": {
+   "max_random_exposures_per_video": 80,
+   "random_exposures_used": 141076,
+   "eligible_videos_reaching_cap": 0,
+   "spearman_with_heldout_random": 0.4008240974632356,
+   "heldout_value_top_decile": 14.015634573304158,
+   "heldout_value_top_decile_min_max_over_subsamples": [
+    14.015634573304157,
+    14.015634573304157
+   ],
+   "spearman_feed_vs_random_estimate": 0.27861579192086994,
+   "top_decile_gap_random_minus_feed_s": 3.4618813622949833,
+   "beats_feed_log_on_top_decile": true,
+   "beats_feed_log_on_spearman": true
+  },
+  "all": {
+   "max_random_exposures_per_video": null,
+   "random_exposures_used": 141076,
+   "eligible_videos_reaching_cap": 4360,
+   "spearman_with_heldout_random": 0.40082425008978384,
+   "heldout_value_top_decile": 14.015634573304157,
+   "heldout_value_top_decile_min_max_over_subsamples": [
+    14.015634573304157,
+    14.015634573304157
+   ],
+   "spearman_feed_vs_random_estimate": 0.27861604880762425,
+   "top_decile_gap_random_minus_feed_s": 3.4618813622949816,
+   "beats_feed_log_on_top_decile": true,
+   "beats_feed_log_on_spearman": true
+  }
+ },
+ "smallest_cap_beating_feed_log_top_decile": 2,
+ "low_penetration_sensitivity": {
+  "spearman_feed_rand_all_eligible": 0.3253961761431202,
+  "n_all": 5152,
+  "spearman_feed_rand_videos_seen_by_under_5pct_of_users": 0.3176456366386028,
+  "n_under_5pct": 4989
+ }
+}

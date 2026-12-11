@@ -1,0 +1,28 @@
+wrote out/final/a2_value.json
+n_eligible                                 5254.0000  [5160.895873775648, 5347.104126224352]
+spearman_feed_rand                         0.4452  [0.42553884016639426, 0.46485404060460683]
+top_decile_miss                            0.8000  [0.7296853950937388, 0.8703146049062613]
+split_half_r_rand                          0.6604  [0.5584612513414123, 0.7623692458149113]
+split_half_r_feed                          0.7377  [0.6893467815652415, 0.7860137690684409]
+reliability_full_rand                      0.7955  [0.721561074137424, 0.8694029913725384]
+reliability_full_feed                      0.8490  [0.8169815735276184, 0.8810989900728076]
+latent_corr_feed_rand                      0.4029  [0.3585065532981325, 0.4472313649957793]
+split_half_spearman_rand_all_videos        0.6749  [0.6541852013990348, 0.6956539803368449]
+split_half_top_decile_miss_rand            0.4814  [0.3868080763698645, 0.5760018409855074]
+n_eligible_choose                          4392.0000  [4295.206785622958, 4488.793214377042]
+spearman_feedE_randH                       0.3967  [0.3690649568447351, 0.4244014607808195]
+spearman_randE_randH                       0.6657  [0.6405866480913052, 0.6907622434924923]
+miss_feedE_vs_randH                        0.7882  [0.7116344594410117, 0.8646753355475988]
+miss_randE_vs_randH                        0.5125  [0.40890702125004336, 0.6161499263581572]
+heldout_value_top_decile_by_feed           10.0251  [9.040973369377816, 11.009264178514904]
+heldout_value_top_decile_by_rand           15.2603  [14.204754795598642, 16.31586204108741]
+heldout_value_all_eligible                 7.8163  [7.591123665644377, 8.041511985073749]
+heldout_value_gap_rand_minus_feed          5.2352  [4.006360598946108, 6.464018689847224]
+mean_rand                                  6.9578  [6.864546316253456, 7.05105964906976]
+mean_feed                                  26.5134  [26.26157827693612, 26.765292128390037]
+ratio_feed_over_rand                       3.8106  [3.757526152731118, 3.86368280323755]
+tag spearman 0.664 [0.6183882262829632, 0.7065433854907539] flips 4 over 10 under 25
+upload_type spearman 0.791 [0.7545454545454545, 0.8727272727272729] flips 0 over 4 under 6
+video_type spearman 1.0 [1.0, 1.0] flips 0 over 1 under 1
+duration spearman 1.0 [0.8999999999999998, 0.9999999999999999] flips 0 over 2 under 3
+music_type spearman 0.8 [0.6, 0.9999999999999999] flips 1 over 1 under 4

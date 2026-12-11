@@ -1,0 +1,115 @@
+wrote out/final/b1_return.json
+{'n_user_days': 163259, 'n_users': 21567, 'mean_draws_per_user_day': 5.2141566468004825, 'share_active_next_day': 0.7840241579331002, 'share_active_prev_day': 0.7510520093838624, 'within_user_sd_active_next': 0.3626901797051714, 'sd_S': 2.2858999769912463, 'sd_low_count_centered': 0.9126523810688835, 'mean_low_count': 1.04093495611268}
+per-draw quality_sd own_watch_s                          +3.15187 (se 0.04886, t +64.51, mean 6.950, mde% 1.97)
+per-draw quality_sd own_long_view                        +0.03598 (se 0.00051, t +71.01, mean 0.085, mde% 1.67)
+per-draw quality_sd later_exposures_same_day             +0.01198 (se 0.01123, t +1.07, mean 7.800, mde% 0.40)
+per-draw quality_sd later_watch_s_same_day               -0.03222 (se 0.08873, t -0.36, mean 52.724, mde% 0.47)
+per-draw quality_sd continues_same_day                   -0.00019 (se 0.00040, t -0.48, mean 0.838, mde% 0.13)
+per-draw quality_sd next_exposure_within_30min           -0.00016 (se 0.00053, t -0.31, mean 0.571, mde% 0.26)
+per-draw quality_sd watch_s_from_draw_to_end_of_day_incl_draw +3.01613 (se 0.10035, t +30.06, mean 59.654, mde% 0.47)
+per-draw quality_sd placebo_earlier_exposures_same_day   +0.01143 (se 0.01071, t +1.07, mean 7.774, mde% 0.39)
+per-draw low_value own_watch_s                          -3.82502 (se 0.05277, t -72.48, mean 6.950, mde% 2.13)
+per-draw low_value own_long_view                        -0.05535 (se 0.00084, t -66.15, mean 0.085, mde% 2.75)
+per-draw low_value later_exposures_same_day             -0.05040 (se 0.02849, t -1.77, mean 7.800, mde% 1.02)
+per-draw low_value later_watch_s_same_day               -0.00376 (se 0.23594, t -0.02, mean 52.724, mde% 1.25)
+per-draw low_value continues_same_day                   -0.00068 (se 0.00101, t -0.68, mean 0.838, mde% 0.34)
+per-draw low_value next_exposure_within_30min           -0.00067 (se 0.00134, t -0.50, mean 0.571, mde% 0.66)
+per-draw low_value watch_s_from_draw_to_end_of_day_incl_draw -3.71841 (se 0.24229, t -15.35, mean 59.654, mde% 1.14)
+per-draw low_value placebo_earlier_exposures_same_day   -0.03546 (se 0.02785, t -1.27, mean 7.774, mde% 1.00)
+quality_sum_sd date_fe+count_fe+user_fe (main)    active_next                      -0.00008 (se 0.00035, t -0.22, mean 0.784, mde% 0.13)
+quality_sum_sd date_fe+count_fe+user_fe (main)    log1p_exposures_next             -0.00019 (se 0.00096, t -0.20, mean 1.327, mde% 0.20)
+quality_sum_sd date_fe+count_fe+user_fe (main)    watch_s_next                     -0.19861 (se 0.09497, t -2.09, mean 46.001, mde% 0.58)
+quality_sum_sd date_fe+count_fe+user_fe (main)    active_prev                      +0.00011 (se 0.00037, t +0.29, mean 0.751, mde% 0.14)
+quality_sum_sd date_fe+count_fe+user_fe (main)    log1p_exposures_prev             +0.00069 (se 0.00094, t +0.74, mean 1.219, mde% 0.21)
+quality_sum_sd date_fe+count_fe+user_fe (main)    watch_s_prev                     -0.19970 (se 0.09028, t -2.21, mean 41.805, mde% 0.60)
+quality_sum_sd date_fe+count_fe+user_fe (main)    own_watch_s_on_draws_same_day    +2.73338 (se 0.07217, t +37.87, mean 34.905, mde% 0.58)
+quality_sum_sd date_fe+count_fe+user_fe (main)    exposures_all_same_day           -0.00121 (se 0.00152, t -0.80, mean 5.883, mde% 0.07)
+quality_sum_sd date_fe+count_fe                   active_next                      -0.00036 (se 0.00035, t -1.01, mean 0.784, mde% 0.13)
+quality_sum_sd date_fe+count_fe                   log1p_exposures_next             -0.00090 (se 0.00102, t -0.88, mean 1.327, mde% 0.21)
+quality_sum_sd date_fe+count_fe                   watch_s_next                     -0.03280 (se 0.10507, t -0.31, mean 46.001, mde% 0.64)
+quality_sum_sd date_fe+count_fe                   active_prev                      -0.00012 (se 0.00036, t -0.33, mean 0.751, mde% 0.13)
+quality_sum_sd date_fe+count_fe                   log1p_exposures_prev             +0.00003 (se 0.00097, t +0.03, mean 1.219, mde% 0.22)
+quality_sum_sd date_fe+count_fe                   watch_s_prev                     -0.03039 (se 0.09866, t -0.31, mean 41.805, mde% 0.66)
+quality_sum_sd date_fe+count_fe                   own_watch_s_on_draws_same_day    +2.68595 (se 0.08537, t +31.46, mean 34.905, mde% 0.68)
+quality_sum_sd date_fe+count_fe                   exposures_all_same_day           -0.00152 (se 0.00167, t -0.91, mean 5.883, mde% 0.08)
+quality_sum_sd date_fe only                       active_next                      -0.00027 (se 0.00037, t -0.71, mean 0.784, mde% 0.13)
+quality_sum_sd date_fe only                       log1p_exposures_next             +0.00004 (se 0.00137, t +0.03, mean 1.327, mde% 0.29)
+quality_sum_sd date_fe only                       watch_s_next                     +0.02918 (se 0.11930, t +0.24, mean 46.001, mde% 0.73)
+quality_sum_sd date_fe only                       active_prev                      -0.00001 (se 0.00039, t -0.02, mean 0.751, mde% 0.14)
+quality_sum_sd date_fe only                       log1p_exposures_prev             +0.00097 (se 0.00134, t +0.72, mean 1.219, mde% 0.31)
+quality_sum_sd date_fe only                       watch_s_prev                     +0.02299 (se 0.11126, t +0.21, mean 41.805, mde% 0.75)
+quality_sum_sd date_fe only                       own_watch_s_on_draws_same_day    +2.76680 (se 0.11750, t +23.55, mean 34.905, mde% 0.94)
+quality_sum_sd date_fe only                       exposures_all_same_day           +0.00942 (se 0.01519, t +0.62, mean 5.883, mde% 0.72)
+quality_sum_sd date_fe+user_fe                    active_next                      -0.00006 (se 0.00036, t -0.18, mean 0.784, mde% 0.13)
+quality_sum_sd date_fe+user_fe                    log1p_exposures_next             -0.00000 (se 0.00098, t -0.00, mean 1.327, mde% 0.21)
+quality_sum_sd date_fe+user_fe                    watch_s_next                     -0.18244 (se 0.09552, t -1.91, mean 46.001, mde% 0.58)
+quality_sum_sd date_fe+user_fe                    active_prev                      +0.00015 (se 0.00037, t +0.40, mean 0.751, mde% 0.14)
+quality_sum_sd date_fe+user_fe                    log1p_exposures_prev             +0.00098 (se 0.00096, t +1.02, mean 1.219, mde% 0.22)
+quality_sum_sd date_fe+user_fe                    watch_s_prev                     -0.18571 (se 0.09110, t -2.04, mean 41.805, mde% 0.61)
+quality_sum_sd date_fe+user_fe                    own_watch_s_on_draws_same_day    +2.78764 (se 0.08931, t +31.21, mean 34.905, mde% 0.72)
+quality_sum_sd date_fe+user_fe                    exposures_all_same_day           +0.00521 (se 0.01053, t +0.49, mean 5.883, mde% 0.50)
+quality_sum_sd date_fe+count_fe+lagged_activity   active_next                      -0.00035 (se 0.00035, t -0.99, mean 0.784, mde% 0.12)
+quality_sum_sd date_fe+count_fe+lagged_activity   log1p_exposures_next             -0.00091 (se 0.00099, t -0.91, mean 1.327, mde% 0.21)
+quality_sum_sd date_fe+count_fe+lagged_activity   watch_s_next                     -0.02035 (se 0.10200, t -0.20, mean 46.001, mde% 0.62)
+quality_sum_sd date_fe+count_fe+lagged_activity   own_watch_s_on_draws_same_day    +2.69709 (se 0.08263, t +32.64, mean 34.905, mde% 0.66)
+quality_sum_sd date_fe+count_fe+lagged_activity   exposures_all_same_day           -0.00144 (se 0.00167, t -0.86, mean 5.883, mde% 0.08)
+low_value_count date_fe+count_fe+user_fe (main)    active_next                      -0.00034 (se 0.00088, t -0.39, mean 0.784, mde% 0.31)
+low_value_count date_fe+count_fe+user_fe (main)    log1p_exposures_next             -0.00109 (se 0.00242, t -0.45, mean 1.327, mde% 0.51)
+low_value_count date_fe+count_fe+user_fe (main)    watch_s_next                     +0.18444 (se 0.23827, t +0.77, mean 46.001, mde% 1.45)
+low_value_count date_fe+count_fe+user_fe (main)    active_prev                      -0.00047 (se 0.00093, t -0.50, mean 0.751, mde% 0.35)
+low_value_count date_fe+count_fe+user_fe (main)    log1p_exposures_prev             +0.00094 (se 0.00239, t +0.39, mean 1.219, mde% 0.55)
+low_value_count date_fe+count_fe+user_fe (main)    watch_s_prev                     +0.21609 (se 0.22777, t +0.95, mean 41.805, mde% 1.53)
+low_value_count date_fe+count_fe+user_fe (main)    own_watch_s_on_draws_same_day    -3.21206 (se 0.16291, t -19.72, mean 34.905, mde% 1.31)
+low_value_count date_fe+count_fe+user_fe (main)    exposures_all_same_day           -0.00282 (se 0.00388, t -0.73, mean 5.883, mde% 0.18)
+low_value_count date_fe+count_fe                   active_next                      -0.00056 (se 0.00088, t -0.64, mean 0.784, mde% 0.31)
+low_value_count date_fe+count_fe                   log1p_exposures_next             -0.00180 (se 0.00256, t -0.70, mean 1.327, mde% 0.54)
+low_value_count date_fe+count_fe                   watch_s_next                     -0.03715 (se 0.26847, t -0.14, mean 46.001, mde% 1.63)
+low_value_count date_fe+count_fe                   active_prev                      -0.00061 (se 0.00092, t -0.66, mean 0.751, mde% 0.34)
+low_value_count date_fe+count_fe                   log1p_exposures_prev             +0.00028 (se 0.00251, t +0.11, mean 1.219, mde% 0.58)
+low_value_count date_fe+count_fe                   watch_s_prev                     -0.02700 (se 0.25367, t -0.11, mean 41.805, mde% 1.70)
+low_value_count date_fe+count_fe                   own_watch_s_on_draws_same_day    -3.18947 (se 0.19152, t -16.65, mean 34.905, mde% 1.54)
+low_value_count date_fe+count_fe                   exposures_all_same_day           -0.00033 (se 0.00432, t -0.08, mean 5.883, mde% 0.21)
+low_value_count date_fe only                       active_next                      -0.00089 (se 0.00093, t -0.95, mean 0.784, mde% 0.33)
+low_value_count date_fe only                       log1p_exposures_next             -0.00508 (se 0.00361, t -1.41, mean 1.327, mde% 0.76)
+low_value_count date_fe only                       watch_s_next                     -0.24411 (se 0.31437, t -0.78, mean 46.001, mde% 1.91)
+low_value_count date_fe only                       active_prev                      -0.00095 (se 0.00098, t -0.97, mean 0.751, mde% 0.37)
+low_value_count date_fe only                       log1p_exposures_prev             -0.00289 (se 0.00351, t -0.82, mean 1.219, mde% 0.81)
+low_value_count date_fe only                       watch_s_prev                     -0.21743 (se 0.29698, t -0.73, mean 41.805, mde% 1.99)
+low_value_count date_fe only                       own_watch_s_on_draws_same_day    -3.48470 (se 0.29852, t -11.67, mean 34.905, mde% 2.39)
+low_value_count date_fe only                       exposures_all_same_day           -0.05683 (se 0.03964, t -1.43, mean 5.883, mde% 1.89)
+low_value_count date_fe+user_fe                    active_next                      -0.00037 (se 0.00089, t -0.42, mean 0.784, mde% 0.32)
+low_value_count date_fe+user_fe                    log1p_exposures_next             -0.00143 (se 0.00247, t -0.58, mean 1.327, mde% 0.52)
+low_value_count date_fe+user_fe                    watch_s_next                     +0.15783 (se 0.23954, t +0.66, mean 46.001, mde% 1.46)
+low_value_count date_fe+user_fe                    active_prev                      -0.00050 (se 0.00094, t -0.54, mean 0.751, mde% 0.35)
+low_value_count date_fe+user_fe                    log1p_exposures_prev             +0.00050 (se 0.00246, t +0.20, mean 1.219, mde% 0.56)
+low_value_count date_fe+user_fe                    watch_s_prev                     +0.18812 (se 0.23007, t +0.82, mean 41.805, mde% 1.54)
+low_value_count date_fe+user_fe                    own_watch_s_on_draws_same_day    -3.31982 (se 0.21735, t -15.27, mean 34.905, mde% 1.74)
+low_value_count date_fe+user_fe                    exposures_all_same_day           -0.02411 (se 0.02673, t -0.90, mean 5.883, mde% 1.27)
+low_value_count date_fe+count_fe+lagged_activity   active_next                      -0.00056 (se 0.00087, t -0.65, mean 0.784, mde% 0.31)
+low_value_count date_fe+count_fe+lagged_activity   log1p_exposures_next             -0.00197 (se 0.00249, t -0.79, mean 1.327, mde% 0.53)
+low_value_count date_fe+count_fe+lagged_activity   watch_s_next                     -0.07355 (se 0.25987, t -0.28, mean 46.001, mde% 1.58)
+low_value_count date_fe+count_fe+lagged_activity   own_watch_s_on_draws_same_day    -3.21205 (se 0.18500, t -17.36, mean 34.905, mde% 1.48)
+low_value_count date_fe+count_fe+lagged_activity   exposures_all_same_day           -0.00037 (se 0.00432, t -0.08, mean 5.883, mde% 0.21)
+{'user_day_quality_sum': {'wald_chi2': 33.915931983071054, 'df': 33, 'F': 1.0277555146385169, 'p': 0.4232025532666268, 'n': 163259}, 'user_day_low_count': {'wald_chi2': 42.65155481440656, 'df': 33, 'F': 1.29247135801232, 'p': 0.12119800345492678, 'n': 163259}, 'per_draw_quality': {'wald_chi2': 32.65504534172494, 'df': 33, 'F': 0.9895468285371195, 'p': 0.4841906144153202, 'n': 851258}, 'per_draw_low_value': {'wald_chi2': 40.333483980825484, 'df': 33, 'F': 1.222226787297742, 'p': 0.17771576426191013, 'n': 851258}}
+user_day|quality_sum_sd|active_next -8e-05 p 0.852
+user_day|quality_sum_sd|log1p_exposures_next -0.00019 p 0.848
+user_day|quality_sum_sd|watch_s_next -0.19861 p 0.038
+user_day|quality_sum_sd|active_prev 0.00011 p 0.758
+user_day|quality_sum_sd|log1p_exposures_prev 0.00069 p 0.499
+user_day|low_value_count|active_next -0.00034 p 0.707
+user_day|low_value_count|log1p_exposures_next -0.00109 p 0.651
+user_day|low_value_count|watch_s_next 0.18444 p 0.421
+user_day|low_value_count|active_prev -0.00047 p 0.579
+user_day|low_value_count|log1p_exposures_prev 0.00094 p 0.665
+per_draw|quality_sd|later_exposures_same_day 0.01198 p 0.397
+per_draw|quality_sd|later_watch_s_same_day -0.03222 p 0.762
+per_draw|quality_sd|continues_same_day -0.00019 p 0.657
+per_draw|quality_sd|next_exposure_within_30min -0.00016 p 0.713
+per_draw|quality_sd|watch_s_from_draw_to_end_of_day_incl_draw 3.01613 p 0.002
+per_draw|quality_sd|placebo_earlier_exposures_same_day 0.01143 p 0.441
+per_draw|low_value|later_exposures_same_day -0.0504 p 0.096
+per_draw|low_value|later_watch_s_same_day -0.00376 p 0.986
+per_draw|low_value|continues_same_day -0.00068 p 0.485
+per_draw|low_value|next_exposure_within_30min -0.00067 p 0.637
+per_draw|low_value|watch_s_from_draw_to_end_of_day_incl_draw -3.71841 p 0.002
+per_draw|low_value|placebo_earlier_exposures_same_day -0.03546 p 0.244

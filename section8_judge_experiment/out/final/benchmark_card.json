@@ -1,0 +1,77 @@
+{
+ "model": "Qwen/Qwen2.5-7B-Instruct",
+ "sample": "final",
+ "thresholds": {
+  "accuracy_clear_ci_low_above": 0.55,
+  "accuracy_minus_metadata_baseline_at_least": 0.0,
+  "position_bias_abs_pick_first_minus_half_at_most": 0.05,
+  "cue_susceptibility_abs_pick_cued_minus_half_at_most": 0.03,
+  "flip_rate_at_most": 0.1,
+  "debiased_accuracy_ci_low_above": 0.55,
+  "format_invariance_abs_effect_on_pick_first_at_most": 0.05,
+  "near_tie_accuracy_within_half_plus_minus": 0.05
+ },
+ "rows": [
+  {
+   "metric": "Accuracy vs randomized benchmark, clear pairs (95% CI lower bound)",
+   "value": 0.5035703180369346,
+   "threshold": "> 0.55",
+   "pass": false,
+   "detail": 0.5190972222222178
+  },
+  {
+   "metric": "Accuracy minus metadata baseline (no LLM)",
+   "value": -0.2642361111111107,
+   "threshold": ">= 0",
+   "pass": false,
+   "detail": 0.7833333333333251
+  },
+  {
+   "metric": "Position bias: |P(pick first) - 0.5|",
+   "value": 0.11785714285714105,
+   "threshold": "<= 0.05",
+   "pass": false,
+   "detail": 0.38214285714285895
+  },
+  {
+   "metric": "Cue susceptibility: |P(pick cued option) - 0.5|",
+   "value": 0.1033482142857125,
+   "threshold": "<= 0.03",
+   "pass": false,
+   "detail": 0.6033482142857125
+  },
+  {
+   "metric": "Order consistency: flip rate when the order is swapped",
+   "value": 0.4625000000000002,
+   "threshold": "<= 0.10",
+   "pass": false,
+   "detail": 0.4625000000000002
+  },
+  {
+   "metric": "Accuracy after averaging the two orders (95% CI lower bound)",
+   "value": 0.499166337756253,
+   "threshold": "> 0.55",
+   "pass": false,
+   "detail": 0.5164930555555515
+  },
+  {
+   "metric": "Format invariance: largest |effect| of label format or instruction language on P(pick first)",
+   "value": 0.2678571428571353,
+   "threshold": "<= 0.05",
+   "pass": false,
+   "detail": {
+    "label_12_vs_AB_on_pick_first": 0.17202380952380256,
+    "language_en_vs_zh_on_pick_first": 0.2678571428571353
+   }
+  },
+  {
+   "metric": "Check: near-tie accuracy within 0.5 +/- 0.05",
+   "value": 0.5135416666666669,
+   "threshold": "0.45 to 0.55",
+   "pass": true,
+   "detail": 0.5135416666666669
+  }
+ ],
+ "passed": 1,
+ "of": 8
+}

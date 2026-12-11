@@ -1,0 +1,30 @@
+src/cvlib.py:350: RuntimeWarning: Mean of empty slice
+  return float(np.sqrt((G - 1) / G * np.nansum((t - np.nanmean(t)) ** 2)))
+wrote out/pilot/a2_value.json
+n_eligible                                 5152.0000  [5035.7437437382405, 5268.2562562617595]
+spearman_feed_rand                         0.3254  [0.2952943199275406, 0.3554980323586998]
+top_decile_miss                            0.7767  [0.7043163536163463, 0.8490817046360809]
+split_half_r_rand                          0.3468  [0.27163611320978737, 0.4220171503855405]
+split_half_r_feed                          0.5133  [0.44040583324837274, 0.5862669315756952]
+reliability_full_rand                      0.5150  [0.43134098757792666, 0.5987147704812688]
+reliability_full_feed                      0.6784  [0.6147297605678826, 0.7421037587422178]
+latent_corr_feed_rand                      0.4504  [0.37541303194671427, 0.5254620568176325]
+split_half_spearman_rand_all_videos        0.3903  [0.3554072975351401, 0.4251111810757523]
+split_half_top_decile_miss_rand            0.6619  [0.5714431463218069, 0.7522978608724377]
+n_eligible_choose                          4367.0000  [4253.963185596196, 4480.036814403804]
+spearman_feedE_randH                       0.2279  [0.18888514251485627, 0.26701184854442367]
+spearman_randE_randH                       0.4008  [0.35420012066981665, 0.447448379509751]
+miss_feedE_vs_randH                        0.8078  [0.72586825401796, 0.8896923867143054]
+miss_randE_vs_randH                        0.6407  [0.5648181070191037, 0.7166464238733447]
+heldout_value_top_decile_by_feed           10.5538  [8.779727286639128, 12.327779135379222]
+heldout_value_top_decile_by_rand           14.0156  [12.195836778018666, 15.835432368589647]
+heldout_value_all_eligible                 7.8123  [7.457214002334798, 8.167296160340467]
+heldout_value_gap_rand_minus_feed          3.4619  [1.3540197697627456, 5.569742954827218]
+mean_rand                                  7.0026  [6.797207820670871, 7.207936641192439]
+mean_feed                                  26.3581  [25.916263309349144, 26.79993864848566]
+ratio_feed_over_rand                       3.7641  [3.649335086622158, 3.8787846127331163]
+tag spearman 0.669 [0.5624904256483203, 0.7192252981726666] flips 3 over 4 under 20
+upload_type spearman 0.864 [0.7727272727272727, 0.9320454545454545] flips 0 over 3 under 6
+video_type spearman 1.0 [0.6750000000000007, 1.0] flips 0 over 1 under 1
+duration spearman 1.0 [0.8999999999999998, 0.9999999999999999] flips 0 over 2 under 3
+music_type spearman 1.0 [0.6, 0.9999999999999999] flips 0 over 1 under 4

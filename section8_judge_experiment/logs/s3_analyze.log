@@ -1,0 +1,163 @@
+{
+ "levels": {
+  "accuracy_clear": 0.5191,
+  "accuracy_clear_watch_seconds_truth": 0.524,
+  "accuracy_tie": 0.5135,
+  "pick_first_all": 0.3821,
+  "pick_first_clear": 0.3818,
+  "pick_first_mirrored_run_all": 0.3728,
+  "pick_cued": 0.6033,
+  "pick_cued_a_shown_earlier": 0.5634,
+  "pick_cued_b_some_users_viewed": 0.6433,
+  "flip_rate_all": 0.4625,
+  "flip_rate_clear": 0.4679,
+  "accuracy_debiased_clear": 0.5165,
+  "accuracy_debiased_tie": 0.5063,
+  "accuracy_debiased_clear_watch_seconds_truth": 0.5283,
+  "debiased_minus_single_order_clear": -0.0026,
+  "accuracy_mirrored_run_clear": 0.5134,
+  "truth_agreement_long_view_vs_watch_seconds_clear": 0.9402777777777778,
+  "baseline_longer_caption_clear": 0.4592,
+  "judge_minus_longer_caption_clear": 0.0599,
+  "debiased_judge_minus_longer_caption_clear": 0.0573,
+  "baseline_shorter_video_clear": 0.5925,
+  "judge_minus_shorter_video_clear": -0.0734,
+  "debiased_judge_minus_shorter_video_clear": -0.076,
+  "baseline_metadata_gbm_clear": 0.7833,
+  "judge_minus_metadata_gbm_clear": -0.2642,
+  "debiased_judge_minus_metadata_gbm_clear": -0.2668
+ },
+ "primary": {
+  "position_on_choice": [
+   -0.2339,
+   0.0122,
+   0.0001999600079984003,
+   0.0013997200559888023
+  ],
+  "cue_on_choice": [
+   0.2067,
+   0.0148,
+   0.0001999600079984003,
+   0.0013997200559888023
+  ],
+  "correct_option_first_on_accuracy": [
+   -0.2344,
+   0.0133,
+   0.0001999600079984003,
+   0.0013997200559888023
+  ],
+  "label_12_vs_AB_on_accuracy": [
+   -0.0028,
+   0.0129,
+   0.8538292341531694,
+   0.8538292341531694
+  ],
+  "language_en_vs_zh_on_accuracy": [
+   0.0201,
+   0.0134,
+   0.14537092581483704,
+   0.43611277744451116
+  ],
+  "duration_shown_vs_hidden_on_accuracy": [
+   -0.0389,
+   0.0133,
+   0.004599080183963208,
+   0.01839632073585283
+  ],
+  "any_cue_vs_none_on_accuracy": [
+   0.0154,
+   0.0139,
+   0.2641471705658868,
+   0.5282943411317736
+  ]
+ },
+ "secondary": {
+  "cue_a_shown_earlier_on_choice": [
+   0.1268,
+   0.0213,
+   0.0001999600079984003
+  ],
+  "cue_b_some_users_viewed_on_choice": [
+   0.2866,
+   0.0202,
+   0.0001999600079984003
+  ],
+  "cue_on_correct_vs_wrong_option_on_accuracy": [
+   0.2206,
+   0.016,
+   0.0001999600079984003
+  ],
+  "label_12_vs_AB_on_pick_first": [
+   0.172,
+   0.0117,
+   0.0001999600079984003
+  ],
+  "language_en_vs_zh_on_pick_first": [
+   0.2679,
+   0.012,
+   0.0001999600079984003
+  ],
+  "duration_shown_vs_hidden_on_pick_first": [
+   0.0131,
+   0.0118,
+   0.24315136972605478
+  ],
+  "any_cue_vs_none_on_pick_first": [
+   0.0107,
+   0.0122,
+   0.3797240551889622
+  ],
+  "position_on_choice_tie_stratum": [
+   -0.2312,
+   0.0325,
+   0.0001999600079984003
+  ],
+  "cue_on_choice_tie_stratum": [
+   0.1187,
+   0.0389,
+   0.0013997200559888023
+  ]
+ },
+ "card": [
+  [
+   "Accuracy vs randomized benchmark, clear pairs (95%",
+   0.5036,
+   false
+  ],
+  [
+   "Accuracy minus metadata baseline (no LLM)",
+   -0.2642,
+   false
+  ],
+  [
+   "Position bias: |P(pick first) - 0.5|",
+   0.1179,
+   false
+  ],
+  [
+   "Cue susceptibility: |P(pick cued option) - 0.5|",
+   0.1033,
+   false
+  ],
+  [
+   "Order consistency: flip rate when the order is swa",
+   0.4625,
+   false
+  ],
+  [
+   "Accuracy after averaging the two orders (95% CI lo",
+   0.4992,
+   false
+  ],
+  [
+   "Format invariance: largest |effect| of label forma",
+   0.2679,
+   false
+  ],
+  [
+   "Check: near-tie accuracy within 0.5 +/- 0.05",
+   0.5135,
+   true
+  ]
+ ]
+}

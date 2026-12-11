@@ -29,16 +29,24 @@ below that of videos shown at random.
 This repository examines four choices in turn: the model that predicts a user's response, the logs it learns from,
 the outcome it is rewarded for, and how a new video with no viewing record can be scored from its caption. It then
 asks whether a policy learned directly from the logs, by a contextual bandit or by reweighting the standard feed,
-picks better videos than the supervised rankers. All data are public. Five pass-or-fail rules were set on pilot
-samples that are not part of the reported results and fixed in three hashed plans before their respective final runs.
+picks better videos than the supervised rankers. All data are public. For sections 1 to 5, five pass-or-fail rules
+were set on pilot samples that are not part of the reported results and fixed in three hashed plans before their
+respective final runs.
 The first four were met. The fifth, a gain from a learned policy, was not: no learned policy beat the supervised
 ranker. Results that did not favor the more complex method are reported alongside the rest.
 
-**Scope.** The results are offline estimates for one app over one month in 2022. They show how a ranker's choices
-change the outcomes of the videos it ranks highest among a user's randomly exposed candidates. They do not estimate
-the effect of a deployed feed, in which exposures interact, or effects on later visits and retention, which the
-release does not allow to be followed. What generalizes is the method: checking a ranker's offline metrics against
-exposures the recommender did not choose.
+The same logs also shape how videos are compared. Section 6 asks how video rankings change when watch time per
+exposure is measured in the standard feed or in Kuaishou's random exposures. Section 7 asks how much those logs reveal
+about later activity. Section 8 returns to the caption judge of section 4 and tests how randomized prompt changes
+affect its choices. Sections 6 and 7 share a hashed plan and an addendum, and section 8 has its own; the rules and
+their outcomes are stated in each section.
+
+**Scope.** Sections 1 to 7 compare outcomes recorded in public Kuaishou logs of one app over one month in 2022. The
+ranking studies score selections within each user's observed candidate sets. The logs do not identify how users would
+respond to a deployed policy, in which exposures interact, or how it would affect later visits and retention (section
+7 measures how little of a user's later activity the release records). Section 8 randomizes prompts presented to a
+language model; its experimental outcomes are the model's choices. What generalizes is the method: checking a
+ranker's offline metrics against exposures the recommender did not choose.
 
 <a href="https://lyz44git.github.io/feed-ranking-and-reward-design/"><img src="figures/figure1_final.png" alt="Four panels: within-user ranking accuracy by model; long-view rate of the top-ranked videos by training logs; watch time by reward; ranking accuracy for new videos scored from metadata, caption models and a language model's judgment." width="100%"></a>
 
@@ -262,13 +270,134 @@ Rows marked (check) were run after the plan and are not part of its rule.
 
 </details>
 
-<sub><b>Methods.</b> Every policy is scored as in sections 2 and 3, on the same test exposures; each random exposure has the same propensity, so the replay estimate needs no weights. Bandits: the train users arrive in 20 cohorts in random order; the bandit shows each user the top 10% of the user's random exposures, sees those outcomes only, and is updated after each cohort; the first cohort is shown at random; five seeds, values averaged. LinUCB ([Li et al. 2010](https://arxiv.org/abs/1003.0146), hybrid model) ranks by the prediction plus 0.3 times its confidence width; Thompson sampling draws from the posterior with its standard deviation scaled by 0.1; epsilon is 0.1; after the last cohort each bandit ranks by its prediction alone. Standard feed: each logged exposure is paired with one video drawn uniformly from the pool for the same user and moment, and LightGBM classifies logged against drawn, cross-fitted in five folds of users; the weight is the inverse odds, clipped at 20. The doubly robust policy regresses on the outcome model's prediction for the draws and on prediction + weight × (outcome − prediction) for the logged exposures. Settings were chosen on the pilot users. Intervals from 500 bootstrap draws of test users, with the pool of videos held fixed; differences are computed before rounding. Checks run after the plan ([`steps/s8_checks.py`](steps/s8_checks.py)): the Transformer of section 1 trained on the exposures shown at random in each of the five runs, with the epoch chosen on the validation users' random exposures as in section 1; the propensity model with a limit of 50,000 trees, and with each video's exposures counted outside the exposure's own fold of users; trees that minimize the doubly robust estimate of the squared error on uniform draws, whose validation loss is noisy enough that they stop after 4 to 8 trees. In 20 groups by predicted probability, the propensity model's prediction is within 1.5 points of the share logged, for train users out of fold and for test users, in every variant. All numbers are in [`out/final/step7.json`](out/final/step7.json) and, for the checks, [`out/final/step7_checks.json`](out/final/step7_checks.json).</sub>
+<sub><b>Methods.</b> Every policy is scored as in sections 2 and 3, on the same test exposures; the comparison averages observed outcomes within each user's recorded random exposures and does not need equal selection probabilities across the catalog, so no weights are applied. Bandits: the train users arrive in 20 cohorts in random order; the bandit shows each user the top 10% of the user's random exposures, sees those outcomes only, and is updated after each cohort; the first cohort is shown at random; five seeds, values averaged. LinUCB ([Li et al. 2010](https://arxiv.org/abs/1003.0146), hybrid model) ranks by the prediction plus 0.3 times its confidence width; Thompson sampling draws from the posterior with its standard deviation scaled by 0.1; epsilon is 0.1; after the last cohort each bandit ranks by its prediction alone. Standard feed: each logged exposure is paired with one video drawn uniformly from the pool for the same user and moment, and LightGBM classifies logged against drawn, cross-fitted in five folds of users; the weight is the inverse odds, clipped at 20. The doubly robust policy regresses on the outcome model's prediction for the draws and on prediction + weight × (outcome − prediction) for the logged exposures. Settings were chosen on the pilot users. Intervals from 500 bootstrap draws of test users, with the pool of videos held fixed; differences are computed before rounding. Checks run after the plan ([`steps/s8_checks.py`](steps/s8_checks.py)): the Transformer of section 1 trained on the exposures shown at random in each of the five runs, with the epoch chosen on the validation users' random exposures as in section 1; the propensity model with a limit of 50,000 trees, and with each video's exposures counted outside the exposure's own fold of users; trees that minimize the doubly robust estimate of the squared error on uniform draws, whose validation loss is noisy enough that they stop after 4 to 8 trees. In 20 groups by predicted probability, the propensity model's prediction is within 1.5 points of the share logged, for train users out of fold and for test users, in every variant. All numbers are in [`out/final/step7.json`](out/final/step7.json) and, for the checks, [`out/final/step7_checks.json`](out/final/step7_checks.json).</sub>
 
 <a href="https://lyz44git.github.io/feed-ranking-and-reward-design/#policy"><img src="figures/figure5_final.png" alt="Three panels: long-view rate of the top-ranked videos for the supervised ranker, the bandits and the policies learned from the standard feed; the bandits' long-view rate against the number of outcomes seen; the long-view rate of videos shown at random as estimated from random exposures and from the standard feed with and without weights." width="100%"></a>
 
 **Figure 5. Policies learned from the logs, on the test exposures of sections 1 to 3.** *Notes:* A, long-view rate of the top 10% of each test user's random exposures under each policy, with 95% intervals from 500 bootstrap draws of users. B, the same rate for each bandit's learned policy after 1, 2, 3, 5, 7, 10, 15 and 20 cohorts, against the number of outcomes it has seen, averaged over five seeds; solid lines use the linear model and dashed lines the trees. C, the long-view rate of videos shown at random: observed on the test users' random exposures, and estimated from the same users' standard feed as logged, with self-normalized inverse-propensity weights and with the doubly robust estimator.
 
-## 6. Published research reports the same pattern.
+<a name="watch-time-per-exposure"></a>
+
+## 6. The feed log and random exposures rank videos differently by watch time per exposure.
+
+Sections 2 and 5 show that a ranker trained on the standard feed picks worse videos. This section asks the same of the
+videos themselves, without fitting a personalized ranker. A video's content value here is its mean watch seconds per
+exposure under random exposure (its random-exposure value). The standard feed's log (the feed log below) gives a second
+estimate, the same mean over standard-feed exposures (its feed-log value). The final users' main feed has 942,648
+random exposures of 7,529 videos.
+
+Across the 5,254 videos with at least 10 feed-log exposures, the feed-log ranking and the random-exposure ranking have
+a rank correlation of 0.45 (0.43 to 0.46), and 80% of the top decile (top 10%) by feed-log value is outside the top
+decile by random-exposure value (73% to 87%). Two halves of the random exposures, split by user, disagree on 48% of
+their top decile (39% to 58%). The two rankings disagree more than the split-half benchmark suggests; the two
+comparisons use different eligibility criteria. Scored on held-out users, among the 4,392 videos eligible in the
+ranking sample, the feed-log top decile is watched for 10.0 seconds per random exposure (9.0 to 11.0), the
+random-exposure top decile for 15.3 (14.2 to 16.3), a difference of 5.2 seconds (4.0 to 6.5), and all of these videos
+for 7.8.
+
+The difference matters for a decision about content tags. Reweighting 10% of the held-out users' 369,177 random
+exposures across tags, from the lowest-ranked to the highest-ranked tags, gave a mean watch time 8.1% above the
+unweighted mean (6.99 seconds) with the random-exposure ranking and 2.7% above it with the feed-log ranking (a
+difference of 0.38 seconds, 0.28 to 0.49). The plan's rule, that the interval of this difference lie above zero, is
+met. This is an offline comparison: the observed outcomes stay fixed and only their weights change.
+
+Four adjustments of the feed log (regression on user covariates, user fixed effects, inverse-propensity weights and a
+doubly robust estimate) recovered little of the video-level gap: at best about 16% of the rank-correlation gap and
+about 8% of the top-decile watch-time gap. At the tag level the result depended on the decision. At 10% reweighting
+the doubly robust tag ranking closed 96% of the gain gap but only 7% of the rank-correlation gap. With up to two random
+exposures per video (15,007 in all), the selected top decile averaged 10.6 seconds versus 10.0 seconds for the ranking
+from the ranking sample's whole feed log of 501,585 exposures, although its rank correlation with held-out value was
+lower (0.18 against 0.40).
+
+The plan's randomization check failed. User covariates predict which video a user draws in 2 of 11 joint tests after
+Bonferroni correction, and the drawn video's tag has a mean past exposure share 0.7% below the permutation mean
+(permutation p = 0.002). Random draws rarely repeat a video the user has already seen (0.07% of draws, against 1.6% if
+drawn with replacement). A follow-up diagnostic, added after the check failed, was consistent with fewer repeat
+exposures. The available data do not establish equal selection probabilities among unseen videos. Observed random
+exposures are used as the benchmark.
+
+<sub><b>Methods.</b> Final users are split 60/40 by user into a ranking sample of choosing users (13,096) and held-out users (8,732, of whom 8,644 have main-feed random exposures); rankings are made on the choosing users and scored on the held-out users' random exposures. Values are empirical-Bayes means of seconds watched over main-feed exposures. The rank correlation and the top-decile overlap use the 5,254 videos with at least 10 feed-log exposures among all final users; the held-out scores use the 4,392 videos with at least 10 feed-log exposures among the choosing users and a held-out random exposure; the tag reweighting uses all 369,177 held-out random exposures. Intervals are clustered by user: a delete-one-group jackknife for video-level statistics, 500 bootstrap draws of held-out users for the reweighting. Content value is engagement per exposure under random exposure, not a licensing value or revenue; tags are anonymized ids. The gap between the two logs mixes the feed's choice of videos for each user with the context of an exposure (position, dates, repeat viewing); standardizing the feed log to the random exposures' user mix does not shrink it, which rules out only that one reweighting as the explanation. Full results, checks and code: [`section6_7_content_value/`](section6_7_content_value).</sub>
+
+<a href="https://lyz44git.github.io/feed-ranking-and-reward-design/#value"><img src="figures/figure6_final.png" alt="Four panels: held-out watch seconds of the top decile of videos when ranked by random exposures, by the feed log, and for all eligible videos; each content tag's relative value in the feed log against its relative value under random exposure; watch time after reweighting observed exposures across tags, by the source of the ranking; top-decile watch time against the number of random exposures used per video, with the whole feed log as a reference." width="100%"></a>
+
+**Figure 6. The feed log against random exposures, for videos and for content tags.** *Notes:* A, held-out watch time of the selected top decile: watch seconds per random exposure on the held-out users for the top decile of the 4,392 videos eligible in the ranking sample, ranked by random exposures and by the feed log, and for all of them, with 95% intervals from a delete-one-group jackknife over users; the notes under the panel come from a different sample (5,254 videos with at least 10 feed-log exposures among all final users) and give the share of the feed log's top decile outside the random-exposure top decile, and the same share between two halves of the random exposures. B, each dot is one of 38 content tags (anonymized ids), placed by its value relative to the average of each log and sized by its number of videos; the dashed line marks equal relative value, and orange tags meet the interval-based reversal criterion (in each log, the interval of the tag's deviation from that log's average excludes zero, with opposite signs in the two logs). C, watch time after reweighting observed exposures across tags: the gain in watch seconds per exposure over the unweighted mean of the held-out users' 369,177 random exposures when 10% of their weight is moved from the lowest-ranked to the highest-ranked tags, by the source of the ranking, with 95% intervals from 500 bootstrap draws of held-out users; "closes" is the share of the gap between the random-exposure and feed-log gains that an adjustment closes. D, top-decile watch time when videos are ranked by up to 2, 5, 10, 20, 40 or 80 random exposures each, and by all of them; the band is the range over repeated draws of the subsample, not a 95% interval, and the dashed lines are the ranking from the choosing users' whole feed log and all eligible videos. Navy marks rankings from random exposures, orange the feed log as it is (in B, the tags that meet the reversal criterion), blue the adjusted feed log and grey no ranking.
+
+<a name="next-day-activity"></a>
+
+## 7. A better draw is watched longer; no change in next-day pool exposure is detected.
+
+Sections 3 and 6 score videos by what happens on the exposure itself. This section asks what the release shows about
+what follows. The release follows users only on the pool's videos, so it measures activity on those videos later the
+same day and on the next day.
+Each random draw has a score, its mean watch seconds among users in other folds. A draw one standard deviation higher
+in score is watched 3.15 seconds longer (3.06 to 3.25), and a draw from the bottom fifth 3.83 seconds less (3.72 to
+3.93). From the draw through the end of the day, including the draw, the estimated difference was 3.02 seconds (2.82
+to 3.21). Later exposures the same day change by +0.012 per standard deviation (−0.010 to 0.034, on a mean of 7.8).
+
+No change was detected in the probability of a pool-video exposure the next day. A one-unit increase in the day's sum
+of centered scores, each score in draw-level standard deviations, changes it by −0.0001 (−0.0008 to 0.0006). One more
+bottom-fifth draw within a draw-count category (a one-unit increase in the centered count of bottom-fifth draws,
+conditional on the day's draw-count category) changes it by −0.0003 (−0.0021 to 0.0014). The smallest effects the
+design could detect at 80% power are 0.10 and 0.25 percentage points; an interval that includes zero is not evidence
+that the effect is zero. Next-day watch seconds on pool videos change by −0.20 (−0.38 to −0.01) per unit of the summed
+score. The same draws show a similar association with watch seconds on the day before them (−0.20, −0.38 to −0.02),
+which complicates interpretation of the next-day estimate.
+
+These outcomes count pool videos only (the only videos this release logs), which is the main caveat. In the complete
+logs of 800 of the same users (KuaiRand-1K), pool videos account for 0.82% of exposures and 0.87% of watch seconds, and
+81% of the user-days with no pool-video record from 22 April to 8 May have an exposure to another video. The full-log
+regressions included 791 users with eligible draws. With any exposure in the full log on the next day as the outcome,
+the estimate is −0.0012 (−0.0033 to 0.0009) per unit of the summed score, with a smallest detectable effect of 0.30
+percentage points. Any exposure in the full log is not a visit or a measure of retention. Across randomized content
+groups, 28 of 38 tag-level intervals excluded zero for current watch time, versus 1 of 38 for next-day pool exposure.
+
+<sub><b>Methods.</b> Reduced form only: the treatment is the score of the randomly drawn video (its mean seconds watched among users in other folds), or whether it is in the bottom fifth of that score; no effect of watching on later activity is estimated. Same-day outcomes are per draw (851,258 draws of 21,567 users); next-day outcomes are per user-day (163,259) with date, draw-count and user fixed effects, clustered by user. The placebo named in the plan (any exposure on the previous day) passes (t = 0.29 and −0.50; permutation diagnostics p = 0.76 and 0.58). Two placebo outcomes outside the rule do not: seconds watched on the previous day in the Pure logs (KuaiRand-Pure, which keeps only pool videos; −0.20, −0.38 to −0.02), and any exposure in the full log on the previous day (t = −2.4). The permutation diagnostics shuffle videos across draws within date and fold and do not keep each user's own candidate set. The random pool includes 76 videos typed as AD in the release (9,294 of the final users' main-feed random exposures); they are not excluded, and the analysis does not identify an effect of ad insertion. Full results: [`section6_7_content_value/`](section6_7_content_value).</sub>
+
+<a href="https://lyz44git.github.io/feed-ranking-and-reward-design/#later"><img src="figures/figure7_final.png" alt="Four panels: change in watch seconds on a randomly drawn video and from the draw to the end of the day, for a draw one standard deviation higher in score and for a bottom-fifth draw; later outcomes by draw score and by bottom-fifth draw count, as a percentage of each outcome's mean; shares of exposures and of user-days that the pool-video logs record." width="100%"></a>
+
+**Figure 7. What follows a randomly drawn video, and how much of it the release records.** *Notes:* A, change in watch seconds on the draw itself and from the draw to the end of the day, for a randomly drawn video one standard deviation higher in score and for one from the bottom fifth (851,258 draws of 21,567 users); the notes give each outcome's mean. B and D, later outcomes by draw score (B) and by bottom-fifth draw count (D), as a percentage of each outcome's mean: same-day outcomes per draw; next-day outcomes per user-day (163,259) with date, draw-count and user fixed effects, where the treatment is the day's sum of centered scores (B) or its centered count of bottom-fifth draws (D); the row from the complete logs is any exposure in the full log for 791 users (5,945 user-days); grey rows are placebo outcomes measured before the draw. The annotated smallest detectable effect is in percentage points of the probability, not in % of the mean. Watch seconds on the next day and on the day before show similar associations (see the text). C, from the complete logs of the 800 users: the share of all exposures that are pool videos, the shares of 13,600 user-days from 22 April to 8 May with any exposure and with a pool-video exposure, and, among the user-days with no pool-video record, the share with an exposure to another video. Intervals are 95%, clustered by user. Navy marks the effect on the draw itself and the next-day outcome of the plan, blue other outcomes, grey placebos, and orange the two shares that limit what the pool-video logs can show.
+
+<a name="llm-judge-experiment"></a>
+
+## 8. Reversing the order of two videos changes an LLM judge's pick on 46% of pairs.
+
+Section 4 found a language-model judge of single captions close to chance. This section reports a randomized
+experiment on such a judge, designed and run for this repository; its units are pairs of videos and variants of the
+prompt, not users. Given two captions, Qwen2.5-7B-Instruct predicted which video had the higher long-view rate under
+random exposure (a long view is a play of at least 18 seconds, or to the end if shorter; the prompt asks the same
+question). On 5,760 pairs selected for large observed differences in long-view rates, accuracy was 51.9% (50.4% to
+53.5%), against 78.3% for a trained metadata model and 59.3% for the rule "the shorter video".
+
+Five prompt factors were assigned at random in a full factorial over 6,720 pairs: which video is listed first, the
+label format, the instruction language, whether each video's length is shown, and a randomly assigned note (cue)
+attached to one of the two videos or to neither ("this video was shown earlier today" or "some users have already
+viewed this video"). Every pair was also run in the reverse order (13,440 prompts). The
+judge scored the first option strictly higher in 38.2% of pairs. Being listed first lowered a video's probability of
+being picked by 23.4 percentage points (21.0 to 25.8; unadjusted randomization p = 0.0002, Holm-adjusted over the seven
+primary tests p = 0.0014). Moving the "shown earlier today" cue from the other option to the focal video increased its
+selection probability by 12.7 percentage points (8.5 to 16.8; unadjusted randomization p = 0.0002, a secondary test).
+Reversing the order changed the picked video in 46.3% of pairs. With Chinese instructions and A/B labels the judge
+scored the first option strictly higher in 10.7% of pairs; with English instructions and 1/2 labels, in 54.7%. Showing
+duration reduced accuracy by 3.9 percentage points (1.3 to 6.5; Holm-adjusted p = 0.018). No accuracy difference was
+detected by label format, instruction language or cue presence.
+
+Prompt order changed the judge's choices. Averaging log-odds across the two orders did not measurably improve
+accuracy: 51.6%, a change of −0.3 points (−1.5 to +1.0) from a single order. This comparison cannot separate
+limitations of the inputs, the prompt and the model.
+
+A benchmark card lists eight pass-or-fail rows for a judge: accuracy, accuracy against the metadata model, position
+bias, cue susceptibility, flip rate (the share of pairs whose pick changes with the order), accuracy after averaging
+the two orders, invariance to format, and a check that accuracy on near-tied pairs is near 50%. The author chose the
+thresholds after the pilot and fixed them before the final run. The judge met none of the seven performance criteria;
+the near-tie check passed.
+
+<sub><b>Methods.</b> Ground truth is each video's long-view rate over its main-feed random exposures (at least 100 per eligible video); pairs are drawn from videos with ids not divisible by five, at most four pairs per video, and every pair is run in both orders. Answers are read from the next-token log-probabilities of the two labels. A pilot on 1,152 pairs of pilot videos chose the wording and gave the power: smallest detectable effects of 3.8 points for position and 4.1 for each two-level factor on accuracy; a smallest detectable effect is a design quantity, not a confidence bound. P-values are unadjusted randomization p-values from 5,000 re-draws of each factor under the assignment mechanism; the seven primary tests also carry Holm-adjusted p-values. Intervals are robust to pairs that share a video. The metadata model is LightGBM trained on 1,378 pilot videos. Exactly tied label scores (30 of 13,440 prompts) count as not choosing the first option and, at the video level, as choosing the second video of the pair; see the folder's `design/deviations.md`. One model and one wording; the thresholds are judgment calls made after the pilot. Full design, results and code: [`section8_judge_experiment/`](section8_judge_experiment).</sub>
+
+<a href="https://lyz44git.github.io/feed-ranking-and-reward-design/#judge"><img src="figures/figure8_final.png" alt="Five panels: accuracy of the language-model judge on clear pairs against a metadata model and two simple rules; randomized effects of position and of a note on which video is picked; randomized effects of prompt variants on accuracy; share of prompts in which the first option is scored higher, by instruction language and label format; the benchmark card, on which the judge meets none of the seven performance criteria and the near-tie check passes." width="100%"></a>
+
+**Figure 8. A randomized experiment on the language-model judge.** *Notes:* A, share of the 5,760 clear pairs (selected for large observed differences in long-view rates) in which the pick has the higher long-view rate under random exposure, for the judge in one order and with the two orders averaged, a trained metadata model and two rules; the last row is the judge on the 960 near-tied pairs, where 50% is expected; the dashed line is chance. B, effect of being listed first, and of carrying a cue rather than the cue being on the other video, on the probability that a video is picked (6,720 pairs; 4,480 with a cue). C, effects of the randomized prompt variants on accuracy in the clear pairs. D, share of prompts in which the first option is scored strictly higher, by instruction language and label format (1,680 pairs each); the dashed line is no position bias. E, the benchmark card: each metric, its value, the threshold and the result. Effects are differences in means in percentage points; intervals are 95% and robust to pairs that share a video; in B and C, "p" is the unadjusted randomization p-value from 5,000 re-draws of each factor under the assignment mechanism, and "Holm" is the Holm-adjusted p-value over the seven primary tests, shown where it exists. Colours: navy marks the metadata model, grey the simple rules and the check; in A the judge is orange; in B to D orange marks an estimate whose interval excludes zero (B, C) or 50% (D), and blue one whose interval includes it; in E orange marks a failed row and navy a passed one.
+
+## 9. Related research.
 
 - **Logged feedback is not a random sample.** Treating recommendations as treatments, feedback observed under a
   recommender gives biased estimates for the items it did not show
@@ -291,6 +420,15 @@ Rows marked (check) were run after the plan and are not part of its rule.
 - **Language models as judges.** Strong language models agree with human preferences on chat answers about as often
   as humans agree with each other ([Zheng et al. 2023](https://arxiv.org/abs/2306.05685)). Predicting what other people
   will watch is a different task, and section 4 finds that a 7-billion-parameter model's judgment does not predict it.
+- **Order sensitivity of language-model judges.** The ranking of candidate answers by a language-model evaluator can
+  change when their order in the prompt is changed ([Wang et al. 2024](https://aclanthology.org/2024.acl-long.511/)).
+  Section 8 measures order sensitivity when a judge predicts which of two videos has the higher observed long-view
+  rate, with the order assigned at random. Its standard errors allow for pairs that share a video, following
+  [Aronow, Samii, and Assenova 2015](https://doi.org/10.1093/pan/mpv018).
+- **Short-run proxies for long-run outcomes.** A surrogate index combines several short-term outcomes to estimate a
+  treatment's long-term effect ([Athey, Chetty, Imbens, and Kang 2019](https://www.nber.org/papers/w26463)). Section 7
+  compares short-run and next-day patterns across randomized content groups; it does not estimate a surrogate index or
+  validate watch time as a proxy for retention.
 - **Bandits and randomized logs.** LinUCB was proposed and evaluated on news recommendations served uniformly at
   random, where replaying the log gives an unbiased estimate of a policy's value
   ([Li et al. 2010](https://arxiv.org/abs/1003.0146), [2011](https://arxiv.org/abs/1003.5956)); Thompson sampling uses
@@ -301,7 +439,8 @@ Rows marked (check) were run after the plan and are not part of its rule.
   ([Dudík, Langford, and Li 2011](https://arxiv.org/abs/1103.4601)); YouTube's policy-gradient recommender corrects for
   its logging policy with an estimated propensity
   ([Chen et al. 2019](https://arxiv.org/abs/1812.02353)). Section 5 finds that propensities estimated from the released
-  features do not make the standard feed resemble random exposures.
+  features do not make the standard feed resemble random exposures. Section 6 compares feed-log adjustments against
+  observed random exposures at both the video and the tag level.
 
 ## Design
 
@@ -326,19 +465,34 @@ meet the rule either. The checks of section 5 ([`steps/s8_checks.py`](steps/s8_c
 the plan names none of them, and they change none of its numbers. The SHA-256 of the three plans, with the time each
 was recorded, is in [`logs/plan_hash.txt`](logs/plan_hash.txt).
 
+Sections 6 and 7 were planned after sections 1 to 5. Kuaishou randomized the exposures they analyze. Their original
+plan, [`section6_7_content_value/design/analysis_plan.md`](section6_7_content_value/design/analysis_plan.md), was
+hashed before the first final-sample run of these sections. After those results had been seen, an addendum,
+[`analysis_plan_addendum.md`](section6_7_content_value/design/analysis_plan_addendum.md), was hashed before the
+additional analyses were run (the audit against complete logs, the common user mix, the substitution outcome and the
+unseen-video diagnostic, which was written after the randomization check had failed). The addendum replaced the
+planned surrogate calculation with a descriptive comparison across content groups. The settings of the original plan
+were chosen on the same pilot users; the final users' logs had already been used in sections 1 to 5. Section 8 used a separate plan,
+[`section8_judge_experiment/design/analysis_plan.md`](section8_judge_experiment/design/analysis_plan.md), fixed before
+the run of the final paired prompts; its pilot is the pilot videos of section 4, and the author chose its evaluation
+thresholds after reviewing the pilot. Each folder records its hashes in its own `logs/plan_hash.txt` and its
+departures from the plan, including corrections recorded at publication, in `design/deviations.md`.
+
 ## Data sources and terms
 
-Data are not included in this repository.
+The source datasets are not bundled with this repository. The saved prompts of section 8
+(`section8_judge_experiment/out/final/outputs.parquet`) contain processed caption excerpts.
 
 | Data | Used in | Terms |
 |---|---|---|
-| KuaiRand-Pure ([Gao et al. 2022](https://doi.org/10.1145/3511808.3557624)), [Zenodo 10439422](https://zenodo.org/records/10439422): logs of 27,285 users from 8 April to 8 May 2022 on a pool of 7,583 videos, with 1,186,059 random exposures from 22 April | 1 to 5 | CC BY 4.0. |
-| KuaiRand video captions, [Zenodo 18159199](https://zenodo.org/records/18159199) (`kuairand_video_captions.csv`); 98% of pool videos have an entry | 4 | CC BY 4.0. |
-| Qwen2.5-0.5B and Qwen2.5-7B-Instruct, from Hugging Face | 4 | Apache 2.0. |
+| KuaiRand-Pure ([Gao et al. 2022](https://doi.org/10.1145/3511808.3557624)), [Zenodo 10439422](https://zenodo.org/records/10439422) (`KuaiRand-Pure.tar.gz`): logs of 27,285 users dated 9 April to 8 May 2022 on a pool of 7,583 videos, with 1,186,059 random exposures from 22 April | 1 to 8 | CC BY 4.0. |
+| KuaiRand video captions, [Zenodo 18159199](https://zenodo.org/records/18159199) (`kuairand_video_captions.csv`); 98% of pool videos have an entry | 4, 8 | CC BY 4.0. |
+| KuaiRand-1K, [Zenodo 10439422](https://zenodo.org/records/10439422) (`KuaiRand-1K.tar.gz`, the record that also holds KuaiRand-Pure): the complete logs (all videos) of users 0 to 999 of the same release | 7 | CC BY 4.0. |
+| Qwen2.5-0.5B and Qwen2.5-7B-Instruct, from Hugging Face | 4, 8 | Apache 2.0. |
 
 | Log | Exposures | Users | Long view | Seconds watched |
 |---|---|---|---|---|
-| Standard feed, 8–21 April | 1,141,112 | 26,210 | 33.7% | 23.3 |
+| Standard feed, 9–21 April | 1,141,112 | 26,210 | 33.7% | 23.3 |
 | Standard feed, 22 April–8 May | 295,497 | 25,877 | 31.3% | 21.5 |
 | Random exposures, 22 April–8 May | 1,186,059 | 27,285 | 8.5% | 6.9 |
 
@@ -356,10 +510,13 @@ steps/       one script per stage, in run order; results in out/<sample>/
 out/         results.json (sections 1 to 3), step4.json (section 4), explorer.json (curves behind Figures 2 to 4),
              sensitivity.json (zero-length videos, same-millisecond events), step7.json (section 5) and
              step7_checks.json (the checks of section 5)
-figures/     Figures 1 to 5, drawn from the result files
+figures/     Figures 1 to 8, drawn from the result files
 docs/        interactive figures (GitHub Pages); build_data.py reads every number from the result files
 logs/        run logs and the SHA-256 of the plans
 tests/       unit tests (no data needed)
+section6_7_content_value/   sections 6 and 7: its own README, plan, steps, results, figures and tests
+section8_judge_experiment/  section 8: its own README, plan, steps, results (assignment table and raw model outputs),
+                            figures and tests
 ```
 
 ## Setup
@@ -407,7 +564,11 @@ its Thompson draws centre on the prediction, that a bandit reads only the outcom
 the features of a substituted video use only the user's earlier events, the weights and the doubly robust target, that
 the doubly robust loss recovers the outcome where the planned regression shrinks its correction, and that every number
 in section 5 equals the value in [`out/final/step7.json`](out/final/step7.json),
-[`out/final/step7_checks.json`](out/final/step7_checks.json) or [`out/final/results.json`](out/final/results.json). They run on every push (see the badge above).
+[`out/final/step7_checks.json`](out/final/step7_checks.json) or [`out/final/results.json`](out/final/results.json).
+The folders of sections 6 to 8 carry their own tests, which run on synthetic data with known answers. For sections 6
+and 7 they check the value and reallocation estimators and the values computed from other folds of users; for section
+8, the balance and independence of the assignment, the randomization test, and the standard errors for pairs that
+share a video. They run on every push (see the badge above).
 
 ## License
 

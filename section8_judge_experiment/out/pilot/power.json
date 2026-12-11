@@ -1,0 +1,74 @@
+{
+ "n_clear": 5760,
+ "n_tie": 960,
+ "prompts_incl_mirror": 13440,
+ "design_factor": 1.1,
+ "outcome_sd": 0.5,
+ "pilot_se_ratios": {
+  "first_on_pick_v1": 1.0062644207123208,
+  "truth_first_on_correct": 1.0196471072752828,
+  "label_on_correct": 1.0358235031478864,
+  "lang_on_correct": 1.031917413349894,
+  "duration_on_correct": 1.0364755182666037,
+  "cued_on_correct": 1.0401878404732376,
+  "cue_v1_on_pick_v1": 1.0237162162924613
+ },
+ "minutes_expected": 23.26576908760601,
+ "contrasts": {
+  "position_on_choice_all_pairs": {
+   "se": 0.013418626003042333,
+   "mde_80": 0.0375934242575097
+  },
+  "cue_target_on_choice_cued_pairs": {
+   "se": 0.016434393378347914,
+   "mde_80": 0.04604235355743316
+  },
+  "cue_target_on_choice_one_cue_type": {
+   "se": 0.023241742005034205,
+   "mde_80": 0.0651137208444991
+  },
+  "correct_option_first_on_accuracy_clear": {
+   "se": 0.014493772609105072,
+   "mde_80": 0.0406055390963594
+  },
+  "label_on_accuracy_clear": {
+   "se": 0.014493772609105072,
+   "mde_80": 0.0406055390963594
+  },
+  "language_on_accuracy_clear": {
+   "se": 0.014493772609105072,
+   "mde_80": 0.0406055390963594
+  },
+  "duration_on_accuracy_clear": {
+   "se": 0.014493772609105072,
+   "mde_80": 0.0406055390963594
+  },
+  "any_cue_on_accuracy_clear": {
+   "se": 0.015372967345311055,
+   "mde_80": 0.04306867807315681
+  },
+  "cue_on_correct_vs_wrong_on_accuracy_clear": {
+   "se": 0.017751173670117328,
+   "mde_80": 0.04973142575835684
+  },
+  "factor_on_pick_first_all_pairs": {
+   "se": 0.013418626003042333,
+   "mde_80": 0.0375934242575097
+  },
+  "accuracy_level_clear_vs_one_half": {
+   "se": 0.007246886304552536,
+   "mde_80": 0.0203027695481797
+  },
+  "accuracy_level_tie_vs_one_half": {
+   "se": 0.017751173670117328,
+   "mde_80": 0.04973142575835684
+  }
+ },
+ "simulation": {
+  "true_effect": 0.03691412645123582,
+  "sims": 300,
+  "ri_draws": 199,
+  "rejection_rate": 0.7833333333333333,
+  "note": "iid outcomes, so the effect is the MDE without the design factor"
+ }
+}

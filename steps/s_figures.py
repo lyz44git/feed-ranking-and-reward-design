@@ -1,6 +1,7 @@
 """Draw the main figure from out/<sample>/results.json.
 
 Usage: python steps/s_figures.py --sample pilot|final
+With --sample final, Figures 6 to 8 (sections 6 to 8) are drawn as well, by steps/s_figures_6_8.py.
 Colours: navy = the result the study stands behind; grey = a simple baseline; blue = other methods;
 orange = a number that misleads.
 """
@@ -128,6 +129,9 @@ def main():
         more_figures(a.sample, R, S4)
     if (ROOT / "out" / a.sample / "step7.json").exists():
         policy_figure(a.sample)
+    if a.sample == "final" and (ROOT / "section8_judge_experiment" / "out" / "final" / "results.json").exists():
+        import s_figures_6_8  # Figures 6 to 8, from the result files of the two section folders
+        s_figures_6_8.main()
 
 
 def pct_axis(ax, axis="y", decimals=0):

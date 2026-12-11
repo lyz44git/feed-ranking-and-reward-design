@@ -1,0 +1,8 @@
+{
+ "plan_sha256": "d0054a0042d22306b43824cff448be0a851f42c92d7510b8e12f736bd64ffa44",
+ "model": "Qwen/Qwen2.5-7B-Instruct",
+ "prompts": 13440,
+ "seconds": 1478.8784430027008,
+ "finished": "2026-12-11T12:54:28",
+ "wording": "18s"
+}

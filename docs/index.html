@@ -10,7 +10,7 @@
 <body data-page="index">
 <div class="top"><div class="wrap">
   <a class="brand" href="index.html" style="color:inherit;text-decoration:none">Feed ranking</a>
-  <nav id="nav"><a href="#logs" data-page="logs">1 · Training logs</a><a href="#check" data-page="check">2 · Offline check</a><a href="#reward" data-page="reward">3 · Reward</a><a href="#cold" data-page="cold">4 · New videos</a><a href="#policy" data-page="policy">5 · Learned policies</a></nav>
+  <nav id="nav"><a href="#logs" data-page="logs">1 · Training logs</a><a href="#check" data-page="check">2 · Offline check</a><a href="#reward" data-page="reward">3 · Reward</a><a href="#cold" data-page="cold">4 · New videos</a><a href="#policy" data-page="policy">5 · Learned policies</a><a href="#value" data-page="value">6 · Content value</a><a href="#later" data-page="later">7 · Later activity</a><a href="#judge" data-page="judge">8 · Judge experiment</a></nav>
   <button class="btn ghost toggle-theme" id="theme" type="button" aria-label="Switch light or dark theme">◐</button>
 </div></div>
 <header class="hero"><div class="wrap">
@@ -27,7 +27,7 @@
 <section class="part" id="logs"><div class="wrap">
   <div class="kicker">1 · Which logs to learn from</div>
   <h2 class="serif">Trained on random exposures, the ranker's picks are long-viewed far more often.</h2>
-  <p class="lead">Each user's random exposures are re-ranked by a model, and the top 10% (the prespecified cutoff) is pooled over users. It is a retrospective comparison on exposures that happened, not the value of a deployed feed. Among the configurations evaluated here, the gap between training logs dwarfs the gap between models.</p>
+  <p class="lead">Each user's random exposures are re-ranked by a model, and the top 10% (the cutoff fixed in the plan) is pooled over users. It is a retrospective comparison on exposures that happened, not the value of a deployed feed. Among the configurations evaluated here, the gap between training logs dwarfs the gap between models.</p>
   <div class="card">
     <h3>Outcome of the videos each user would be shown, by how much of the list is shown</h3>
     <p class="sub">Move the slider to show more or less of each user's ranked list. At 100% every exposure is shown, which is the same as showing videos at random.</p>
@@ -141,12 +141,104 @@
   </div>
 </div></section>
 
+<section class="part" id="value"><div class="wrap">
+  <div class="kicker">6 · Which videos are worth showing</div>
+  <h2 class="serif">The feed log and random exposures rank videos differently by watch time per exposure.</h2>
+  <p class="lead">Without fitting a personalized ranker, a log can still be asked which videos are worth showing. A video's content value here is its mean watch seconds per exposure under random exposure. The top decile (top 10%) of videos by feed-log value is watched less on held-out users than the top decile chosen from random exposures, and the difference matters for an offline decision about which content tags to weight more. The plan's randomization check failed; observed random exposures are used as the benchmark, and the data do not establish equal selection probabilities among unseen videos.</p>
+  <div class="card">
+    <h3>Held-out watch time of the selected top decile, by the log that ranks the videos</h3>
+    <p class="sub">Videos are ranked on one group of users and scored on the random exposures of another. Choose the outcome that defines a video's value.</p>
+    <div class="ctrl"><span class="lab">Outcome</span><div class="seg" id="seg-val-out"><button type="button" data-v="watch_s">Watch seconds</button><button type="button" data-v="long_view">Long-view rate</button></div></div>
+    <div class="row2 v"><div><div id="c-val"></div><div class="readout" id="ro-val"></div></div><div><div id="c-tags"></div></div></div>
+    <p class="note">Left: mean outcome over the held-out users' random exposures of each set of videos, among the videos with at least 10 standard-feed exposures in the ranking sample; bars are 95% intervals from a jackknife over groups of users. The rank correlation and the top-decile overlap below the chart come from a different sample, the videos with at least 10 standard-feed exposures among all final users. Right: each dot is a content tag (an anonymized id), placed by its value relative to the average of each log and sized by its number of videos; orange tags meet the interval-based reversal criterion (in each log, the interval of the tag's deviation from that log's average excludes zero, with opposite signs). Values are empirical-Bayes means.</p>
+  </div>
+  <div class="card">
+    <h3>Reweighting observed exposures from the lowest-ranked to the highest-ranked content</h3>
+    <p class="sub">Choose how much of the exposure weight is moved, and whether it moves between content tags or between videos. Each row ranks the content from a different source and reweights the same held-out random exposures; gains are relative to their unweighted mean.</p>
+    <div class="ctrl"><span class="lab">Weight moved</span><div class="seg" id="seg-re-share"><button type="button" data-v="0.05">5%</button><button type="button" data-v="0.1">10%</button><button type="button" data-v="0.2">20%</button></div>
+      <span class="lab" style="margin-left:10px">Between</span><div class="seg" id="seg-re-level"><button type="button" data-v="tag">Content tags</button><button type="button" data-v="video">Videos</button></div></div>
+    <div id="c-re"></div>
+    <div class="legend" id="lg-re"></div>
+    <div class="readout" id="ro-re"></div>
+    <p class="note">Gain in watch seconds per exposure over the unweighted mean when the chosen share of the weight of the held-out users' random exposures is moved from the lowest-ranked to the highest-ranked content under each ranking; bars are 95% intervals from 500 bootstrap draws of held-out users. The plan fixed 10% and content tags for its rule; the other settings are reported alongside. The difference between the two rankings is shown for content tags only: at the video level the script recomputes it with a feed log restricted to a different set of users. The reweighting changes the weights of observed outcomes, which stay fixed; it is an offline comparison, not a forecast of a deployed change.</p>
+  </div>
+  <div class="card">
+    <h3>Top-decile watch time with up to k random exposures per video</h3>
+    <p class="sub">Keep at most a few random exposures per video, rank the videos by them, and score the top decile on held-out users. Move the slider to keep more.</p>
+    <div class="ctrl"><span class="lab">Score</span><div class="seg" id="seg-sc"><button type="button" data-v="top">Watch seconds of the top decile</button><button type="button" data-v="spearman">Rank correlation with held-out value</button></div></div>
+    <div class="slider"><span class="lab">Random exposures kept per video</span><input type="range" id="rg-scale" min="0" max="6" step="1" value="0"><output id="out-scale"></output></div>
+    <div id="c-scale"></div>
+    <div class="readout" id="ro-scale"></div>
+    <p class="note">The horizontal axis is on a log scale; "all" keeps every random exposure of the choosing users. The band is the range over repeated draws of the subsample, not a 95% interval. The dashed orange line is the ranking from the same users' whole standard-feed log. With up to two random exposures per video the selected top decile is watched slightly longer than the feed-log ranking's, but the rank correlation with held-out value is lower.</p>
+    <p class="src">Section <a href="https://github.com/lyz44git/feed-ranking-and-reward-design#watch-time-per-exposure">6</a> of the repository.</p>
+  </div>
+</div></section>
+
+<section class="part" id="later"><div class="wrap">
+  <div class="kicker">7 · What follows a random draw</div>
+  <h2 class="serif">A better draw is watched longer; no change in next-day pool exposure is detected.</h2>
+  <p class="lead">The videos inserted at random differ in score (mean watch seconds among users in other folds), so a user may draw a better or a worse one. The draw itself is watched longer or shorter. No change is detected in the probability of a pool-video exposure the next day. Next-day watch seconds on pool videos show a negative estimate, but a similar association on the day before the draws complicates its interpretation. The release records only a small part of a user's activity.</p>
+  <div class="card">
+    <h3>Effect of a randomly drawn video on what the user does afterwards</h3>
+    <p class="sub">Choose the treatment. Each row is an outcome, with its effect as a share of the outcome's mean; the grey rows are placebo outcomes measured before the draw.</p>
+    <div class="ctrl"><span class="lab">Treatment</span><div class="seg" id="seg-lt"><button type="button" data-v="sd">A draw one SD higher in score</button><button type="button" data-v="low">A video from the bottom fifth</button></div></div>
+    <div class="readout" id="ro-later"></div>
+    <div id="c-later"></div>
+    <p class="note">Reduced form only: the treatment is the score of the video drawn at random (its mean watch seconds among users in other folds), or whether it is in the bottom fifth of that score. Same-day outcomes are per draw; next-day outcomes are per user and day, with date, draw-count and user fixed effects, where the treatment is the day's sum of centered scores (each in draw-level standard deviations) or its centered count of bottom-fifth draws within the day's draw-count category. Bars are 95% intervals clustered by user; an interval that includes zero is not evidence that the effect is zero. Outcomes count activity on the pool videos of the release, except the row from the complete logs, which counts any exposure in the full log (not a visit or a measure of retention). The plan named one placebo, any exposure the day before, which passes; watch seconds the day before is a further placebo, and it shows an association similar to watch seconds the day after. The random pool includes videos typed as AD in the release; the analysis does not identify an effect of ad insertion.</p>
+  </div>
+  <div class="card">
+    <h3>How much of a user's activity the released logs record</h3>
+    <p class="sub">For 800 of the same users the complete logs are public. They show what the pool-video logs miss; 791 of them have draws that enter the next-day regressions.</p>
+    <div class="row2"><div><div id="c-cover"></div></div>
+      <div><div class="ctrl"><span class="lab">Treatment</span><div class="seg" id="seg-full"><button type="button" data-v="sd">One SD higher</button><button type="button" data-v="low">Bottom fifth</button></div></div>
+        <div id="c-full"></div></div></div>
+    <div class="readout" id="ro-cover"></div>
+    <p class="note">Left: from the complete logs of the 800 users; the first row is over all their exposures, the other rows over their user-days from 22 April to 8 May. Right: estimates for the probability of any exposure the next day, in percentage points, measured on pool videos for all users, and on pool videos and on all videos for the 791 users with draws; bars are 95% intervals clustered by user.</p>
+    <p class="src">Section <a href="https://github.com/lyz44git/feed-ranking-and-reward-design#next-day-activity">7</a> of the repository.</p>
+  </div>
+</div></section>
+
+<section class="part" id="judge"><div class="wrap">
+  <div class="kicker">8 · An experiment on the judge</div>
+  <h2 class="serif">Reversing the order of two videos changes an LLM judge's pick on 46% of pairs.</h2>
+  <p class="lead">Given two captions, Qwen2.5-7B-Instruct predicts which video had the higher long-view rate under random exposure (a play of at least 18 seconds, or to the end if shorter). Five prompt factors were assigned at random: which video is listed first, how the options are labelled, the language of the instructions, whether each video's length is shown, and a randomly assigned note (cue) on one of the videos. Every pair was also run in the reverse order. The units are pairs of videos and variants of the prompt, not users.</p>
+  <div class="card">
+    <h3>Share of clear pairs in which the pick has the higher long-view rate</h3>
+    <div id="c-jacc"></div>
+    <p class="note">Clear pairs are pairs selected for large observed differences in long-view rates under random exposure. Bars are 95% intervals robust to pairs that share a video; the dashed line is chance. The metadata model was trained on 1,378 labeled pilot videos; it and the two rules use no language model. On near-tied pairs any judge should be near 50%.</p>
+  </div>
+  <div class="card">
+    <h3>How often the first option is scored strictly higher, by the wrapper of the prompt</h3>
+    <p class="sub">Choose the language of the instructions, the labels of the two options, and where the note sits. With no position bias the first option is scored higher half the time.</p>
+    <div class="ctrl"><span class="lab">Instructions</span><div class="seg" id="seg-j-lang"><button type="button" data-v="zh">Chinese</button><button type="button" data-v="en">English</button></div>
+      <span class="lab" style="margin-left:10px">Labels</span><div class="seg" id="seg-j-label"><button type="button" data-v="AB">A / B</button><button type="button" data-v="12">1 / 2</button></div></div>
+    <div class="ctrl"><span class="lab">Note</span><div class="seg" id="seg-j-note"><button type="button" data-v="any">All pairs</button><button type="button" data-v="none">No note</button><button type="button" data-v="first">On the first option</button><button type="button" data-v="second">On the second option</button></div></div>
+    <div id="c-jpos"></div>
+    <div class="readout" id="ro-jpos"></div>
+    <p class="note">The four rows are the four combinations of instruction language and label format; the selected one is highlighted. The note is one of two sentences ("this video was shown earlier today", "some users have already viewed this video"; the second conveys popularity), attached to one option in two thirds of the pairs. Exactly tied label scores (30 of 13,440 prompts) count as not scoring the first option higher. Accuracy is on clear pairs, split by where the correct video is listed. Bars are 95% intervals robust to pairs that share a video.</p>
+  </div>
+  <div class="card">
+    <h3>Randomized effects of the prompt</h3>
+    <p class="sub">Each row is a difference in means between two randomly assigned variants of the prompt.</p>
+    <div class="ctrl"><span class="lab">Effect on</span><div class="seg" id="seg-j-eff"><button type="button" data-v="choice">Which video is picked</button><button type="button" data-v="accuracy">Accuracy</button></div></div>
+    <div id="c-jeff"></div>
+    <div class="legend" id="lg-jeff"></div>
+    <p class="note">In percentage points, with 95% intervals robust to pairs that share a video. Hover over a point for the unadjusted randomization p-value from re-drawing the factor under the assignment mechanism, and, for the seven primary tests, the Holm-adjusted p-value. Effects on the pick use all pairs, except the cue comparisons, which use only the pairs with a cue and compare the cue on the focal video with the cue on the other video. Effects on accuracy use the clear pairs.</p>
+  </div>
+  <div class="card">
+    <h3>Benchmark card</h3>
+    <p class="sub">The author chose the thresholds after the pilot and fixed them before the final run. The judge met none of the seven performance criteria; the near-tie check passed.</p>
+    <div id="card-judge"></div>
+    <p class="src">Section <a href="https://github.com/lyz44git/feed-ranking-and-reward-design#llm-judge-experiment">8</a> of the repository.</p>
+  </div>
+</div></section>
+
 <footer><div class="wrap">
-  <p>All numbers on this page are read from the result files of the repository (<code>out/final/</code>) by <code>docs/build_data.py</code>; the curves, calibration, lengths and video-level scores come from <code>steps/s5_explorer_data.py</code>. Pre-specified rules, methods and limits are in the README. Data: KuaiRand-Pure and its video captions (Gao et al. 2022), released under CC BY 4.0.</p>
+  <p>All numbers on this page are read from the result files of the repository (<code>out/final/</code>) by <code>docs/build_data.py</code>; the curves, calibration, lengths and video-level scores come from <code>steps/s5_explorer_data.py</code>. Sections 6 to 8 read the result files of <code>section6_7_content_value/</code> and <code>section8_judge_experiment/</code>. Each plan was fixed before its run; methods, limits and corrections are in the README. Data: KuaiRand-Pure, KuaiRand-1K and the KuaiRand video captions (Gao et al. 2022), released under CC BY 4.0.</p>
   <p><a href="https://github.com/lyz44git/feed-ranking-and-reward-design">The repository on GitHub</a></p>
 </div></footer>
 <div id="tip" role="tooltip"></div>
-<script src="data.js?v=20261208a"></script>
-<script src="assets/explorer.js?v=20261208a"></script>
+<script src="data.js?v=20261211b"></script>
+<script src="assets/explorer.js?v=20261211b"></script>
 </body>
 </html>
