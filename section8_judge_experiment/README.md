@@ -67,8 +67,9 @@ Holm-adjusted p-values; the secondary tests are unadjusted.
 
 **Coding of ties.** In 30 of the 13,440 prompts the two label scores are exactly tied. "Scored the first option
 strictly higher" counts a tie as not choosing the first option; the video-level choice (which video is picked, the
-flip rate, the cue and accuracy outcomes) assigns a tie to the second video of the pair. Because of these two
-conventions, the position effect (−0.2339) is not exactly 2 × 0.3821 − 1 (−0.2357), as the plan states; see
+flip rate, the cue and accuracy outcomes) assigns a tie to `v2` regardless of display order.
+With these two conventions, the position effect is −0.233929. The plan’s formula gives
+2 × 0.382143 − 1 = −0.235714. Details are in
 [`design/deviations.md`](design/deviations.md).
 
 **Pilot and power.** A pilot on 1,152 pairs of separate videos (ids divisible by 5) chose between two wordings of the
